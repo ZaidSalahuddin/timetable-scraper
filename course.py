@@ -1,0 +1,34 @@
+from dataclasses import dataclass, field
+
+@dataclass
+class Course:
+    crn: str = ""
+    course: str = "" # Course name, eg CS-2505
+    title: str = "" # Course title, eg Intro Computer Organization
+    schedule_type: str = ""
+    modality: str = ""
+    credit_hrs: str = ""
+    seatsLeft: int = 0
+    capacity: int = 0
+    instructor: str = ""
+    days: str = ""
+    begin: str = ""
+    end: str = ""
+    location: str = ""
+    exam: str = ""
+    spotOpened: bool = False # boolean indicating wheather the class went from zero to not zero last time the thing checked
+        
+    def __eq__(self, other):
+        if isinstance(other, Course):
+            return self.crn == other.crn
+        return False
+    
+    def isFull(self):
+        return self.seatsLeft == 0
+
+    def updateSeats(self, updatedSeats):
+        # should use the webscraper to get data on the status of the class
+        if updatedSeats > 0 and self.seatsLeft <= 0:
+            # if the number of seats increased from zero to not zero, then change the status
+            self.spotOpened = True
+        self.seatsLeft = updatedSeats

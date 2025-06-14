@@ -1,0 +1,230 @@
+import os
+
+import discord
+from discord.ext import commands
+from discord.ext import tasks
+from dotenv import load_dotenv
+from TimetableManager import TimetableManager
+import logging # take care of logging later i guess
+
+load_dotenv()
+
+TOKEN = os.getenv('DISCORD_TOKEN')
+ADMIN_USER_ID = int(os.getenv("ADMIN_USER_ID"))
+MAIN_CHANNEL_ID = int(os.getenv("MAIN_CHANNEL_ID"))
+
+# the bot intents
+intents = discord.Intents.default()
+intents.message_content = True 
+
+bot = commands.Bot(intents=intents, command_prefix='please ') # because we are polite around here type shit
+tt = TimetableManager() # tt
+
+@bot.event
+async def on_ready():
+    print(f'{bot.user.name} has connected to Discord!')
+    
+    channel = bot.get_channel(MAIN_CHANNEL_ID)
+    await channel.send("dispenser goin up")
+
+"""
+this also for funzies ish, just to notify when the bot is up/down
+"""
+@bot.command(name='shutdown', help='shuts the bot down')
+async def shutdown(ctx):
+    if ctx.author.id != ADMIN_USER_ID: 
+        await ctx.send("nope")
+        return
+    channel = bot.get_channel(MAIN_CHANNEL_ID) 
+    await channel.send("dispenser down")
+    exit()
+
+        
+"""
+this one for funzies icl
+"""
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
+    
+    if message.content.lower() == 'yo':
+        print(f"Recived message {message.content} from {message.author.name}, hitting them with the classic gurt")
+        await message.channel.send("gurt")
+        return
+    
+    if message.content.lower() == 'gurt':
+        print(f"Recived message {message.content} from {message.author.name}, hitting them with the classic yo")
+        await message.channel.send("yo")
+        return
+    
+    if message.content.lower() == 'ay':
+        print(f"Recived message {message.content} from {message.author.name}, hitting them with the classic oli")
+        await message.channel.send("oli")
+        return
+    
+    if message.content.lower() == 'sybau' or message.content.lower() == 'sygau':
+        print(f"Recived message {message.content} from {message.author.name}, ts pmo bruh")
+        await message.channel.send('🥀🥀🥀')
+        return
+    
+    await bot.process_commands(message)
+
+"""
+this also for funzies ish, just to notify when the bot is up/down
+"""
+@bot.command()
+async def ping(ctx):
+    print(f"recieved ping from {ctx.author.name} (userid: {ctx.author.id}), returining pong!")
+    await ctx.send("pong!")
+
+"""
+adds a class to be tracked
+"""
+@bot.command(name='track', help='Track a class with the crn')
+async def track(ctx, crn):
+    print(f"recieved track request from {ctx.author.name} (userid: {ctx.author.id}), validating crn ({crn})")
+    # validate the crn
+    if len(crn) != 5 or not crn.isdigit():
+        print(f"invalid crn")
+        await ctx.send(f'"{crn}" is not a valid crn man')
+        return
+    
+    id = ctx.author.id
+    print(f"crn {crn} validated, searching for user {id}")
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then create a new user to fit and then get that user
+        tt.newUser(username=ctx.author.name, id=id)
+        user = tt.containsUser(id)
+        print(f"User doesnt exist, creating new user {id}")
+
+    # check if the course exists 
+    print(f"Searching for course in watchlist")
+    course = tt.containsCourse(crn)
+    if not course:
+        print(f"Course doesnt exist in watchlist, scraping for course")
+        # if it dont exits call up the scraper to create that course object
+        course = await tt.addCourse(crn)
+        # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
+        if not course.crn:
+            # TODO send an error message
+            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term") # TODO figure out how to get termyear here
+            return 
+    # now that we have the course, add the course to the user
+    print(f"Course found, adding user to course")
+    print(course)
+    user.addCourse(course)
+    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")
+    # TODO add a message that informs the course is now tracked
+    
+            
+    
+@bot.command(name='remove', help='Track a class ')
+async def remove(ctx, crn):
+    id = ctx.author
+    if len(crn) > 5 or len(crn) < 5 or not crn.isdigit():
+        print(f"invalid crn")
+        await ctx.send(f'"{crn}" is not a valid crn man')
+        return
+    
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then tell them that
+        await ctx.send("you arnt tracking any coruses")
+        return
+    
+    course = user.removeCourse(crn)
+    if not course:
+        await ctx.send("you wernt tracking that course in the first place")
+        return
+    
+    # message the user that the course was sucessfully removed
+    await ctx.send(f"<@{id}> sucessfully stopped tracking {course.course}, {course.title} (crn: {course.crn})")
+    
+@bot.command(name='list', help='List all the classes you are tracking')
+async def list(ctx):
+    id = ctx.author.id
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then tell them that
+        await ctx.send("you arnt tracking any coruses")
+        return
+    # TODO List all the courses and message them being tracked
+    message = ""
+    for course in user.watchlist:
+        message += f"{course.crn} - {course.course} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n"
+    
+    await ctx.send(f"yo <@{id}> you are tracking {len(user.watchlist)} classes: \n```{message}```")
+
+"""
+user messages to change how they get notified (channels, dms, both)
+"""
+@bot.command(name='toggle', help='toggles the dm/channel function')
+async def toggle(ctx, arg, mode=None):
+    id = ctx.author.id
+    user = tt.containsUser(id)
+    # validate the args and shit
+    if not user:
+        await ctx.send("you arnt tracking any courses")
+        return
+    if arg.lower() != "dm" or arg.lower() != "channel":
+        await ctx.send("invalid argument: please input either dm or channel")
+        return
+    # for the mode argument, if it isnt on or off, then just make it toggle
+    if mode == None or mode.lower() != "on" or mode.lower() != "off":
+        if arg.lower() == "dm":
+            user.notifDM = not user.notifDM
+            if user.notifDM:
+                await ctx.send(f"Notifications through DMs toggled ON")
+            else:
+                await ctx.send(f"Notifications thhrough DMs toggled OFF")
+            return
+        else:
+            user.notifChannel = not user.notifChannel
+            if user.notifDM:
+                await ctx.send(f"Notifications through the channel toggled ON")
+            else:
+                await ctx.send(f"Notifications through the channel toggled OFF")
+            return
+    
+    # now if the argument is on or off, then switch it to that
+    if arg.lower() == "dm":
+        if mode.lower() == "on":
+            user.notifDM = True
+            await ctx.send(f"Notifications through DMs turned ON")
+        else:
+            user.notifDM = False
+            await ctx.send(f"Notifications through DMs turned OFF")
+        return
+    else:
+        if mode.lower() == "on":
+            user.notifChannel = True
+            await ctx.send(f"Notifications through the channel turned ON")
+        else:
+            user.notifChannel = False
+            await ctx.send(f"Notifications through the channel turned OFF")
+        return
+    
+
+@tasks.loop(seconds=60)
+async def updateCourses():
+    notifyList = await tt.refreshData()
+    channel = bot.get_channel(MAIN_CHANNEL_ID)
+    
+    # notify all of the users
+    for id, notifChannel, notifDM, course, title, crn in notifyList:
+        if notifChannel:
+            await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+        if notifDM:
+            
+            try:
+                user = await bot.fetch_user(id)
+                await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+            except:
+                print("Could not send DM, probably got DMs off")
+        
+bot.run(TOKEN)

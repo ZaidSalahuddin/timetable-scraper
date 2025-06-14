@@ -1,0 +1,4 @@
+.env
+oldScraper/
+oldTestingFiles/
+vt_login_state.json
