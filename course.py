@@ -28,7 +28,27 @@ class Course:
 
     def updateSeats(self, updatedSeats):
         # should use the webscraper to get data on the status of the class
-        if updatedSeats > 0 and self.seatsLeft <= 0:
+        if int(updatedSeats) > 0 and int(self.seatsLeft) <= 0:
             # if the number of seats increased from zero to not zero, then change the status
             self.spotOpened = True
         self.seatsLeft = updatedSeats
+        
+    """
+    converts the thing into a dictionary 
+    """
+    def toDict(self):
+        return {"crn": self.crn,
+                "course": self.course,
+                "title": self.title,
+                "schedule_type": self.schedule_type,
+                "modality": self.modality,
+                "credit_hrs": self.credit_hrs,
+                "seatsLeft": self.seatsLeft,
+                "capacity": self.capacity,
+                "instructor": self.instructor,
+                "days": self.days,
+                "begin": self.begin,
+                "end": self.end,
+                "location": self.location,
+                "exam": self.exam,
+                "spotOpened": False}
