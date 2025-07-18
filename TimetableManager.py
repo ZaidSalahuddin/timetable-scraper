@@ -1,9 +1,7 @@
 from scraper import Scraper
-from typing import List
 from user import User
 from course import Course
-
-
+import json
 
 class TimetableManager:
     TERM_YEAR = "202509" # change this as needed
@@ -32,15 +30,17 @@ class TimetableManager:
         await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
         # TODO now parse thru the watchlist, and find out what classes info has changed
         notifyList = []
+
         for course in self.watchlist:
             # if a spot didnt open then continue
-            if course.spotOpened:
+            if course.spotOpened: # MAKE SURE THIS is course.spotOpened NOT if not course.spotopend
                 # if it did, add it to a list of people that need to be notified, and what class 
                 for user in self.users:
                     if course in user.watchlist:
                         dataTuple = (user.id, user.notifChannel, user.notifDM, course.course, course.title, course.crn)
                         notifyList.append(dataTuple)
-        
+        # save the data rq then like idk
+        self.saveData()
         return notifyList
     
     """
@@ -61,11 +61,6 @@ class TimetableManager:
                 self.watchlist.remove(course)
             # if it wasnt found in any watch list, remove it
             
-    """
-    saves the user data into a file so the bot can resume where it left off
-    """    
-    def saveUserData(self):
-        pass
     
     # User commands
     """
@@ -118,3 +113,49 @@ class TimetableManager:
             self.watchlist.remove(course)
             return True
         return False
+    
+    """
+    creates a file to save users previous data, in case the bot shuts down
+    """
+    def saveData(self):
+        # save the users data
+        userData = [user.toDict() for user in self.users]
+        # save the course data
+        courseData = [course.toDict() for course in self.watchlist]
+        data = {"users" : userData,
+                "courses" : courseData}
+           
+        with open("timetableData.json", "w") as f:
+            json.dump(data, f, indent=4)
+            
+    """
+    reads the previously saved data, and creates users/timetables based on that
+    """
+    def readData(self):
+        # check if the file exists
+        try:
+            with open("timetableData.json", "r") as f:
+                data = json.load(f)
+            
+            for course in data["courses"]:
+                self.watchlist.append(Course(**course))
+            
+            course_map = {course.crn: course for course in self.watchlist}
+
+            self.users = []
+            for user_data in data.get("users", []):
+                # pull out the list of saved CRNs
+                crn_list = user_data.pop("watchlist", [])
+                user = User(**user_data)
+
+                # attach the actual Course objects
+                for crn in crn_list:
+                    course = course_map.get(crn)
+                    if course:
+                        user.watchlist.append(course)
+                    else:
+                        print(f"Course with CRN {crn} not found for user {user.id}")
+
+                self.users.append(user)
+        except:
+            print("no save file found")
