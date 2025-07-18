@@ -26,6 +26,8 @@ async def on_ready():
     
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     await channel.send("dispenser goin up")
+    tt.readData()
+    updateCourses.start()
 
 """
 this also for funzies ish, just to notify when the bot is up/down
@@ -37,7 +39,9 @@ async def shutdown(ctx):
         return
     channel = bot.get_channel(MAIN_CHANNEL_ID) 
     await channel.send("dispenser down")
+    await bot.close()
     exit()
+    
 
         
 """
@@ -61,6 +65,11 @@ async def on_message(message):
     if message.content.lower() == 'ay':
         print(f"Recived message {message.content} from {message.author.name}, hitting them with the classic oli")
         await message.channel.send("oli")
+        return
+    
+    if message.content.lower() == 'thank you' or message.content.lower() == "thanks":
+        print(f"Recived message {message.content} from {message.author.name}, being polite")
+        await message.channel.send("much obliged")
         return
     
     if message.content.lower() == 'sybau' or message.content.lower() == 'sygau':
@@ -110,7 +119,7 @@ async def track(ctx, crn):
         # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
         if not course.crn:
             # TODO send an error message
-            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term") # TODO figure out how to get termyear here
+            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or you should try again")
             return 
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
@@ -123,7 +132,7 @@ async def track(ctx, crn):
     
 @bot.command(name='remove', help='Track a class ')
 async def remove(ctx, crn):
-    id = ctx.author
+    id = ctx.author.id
     if len(crn) > 5 or len(crn) < 5 or not crn.isdigit():
         print(f"invalid crn")
         await ctx.send(f'"{crn}" is not a valid crn man')
@@ -212,19 +221,25 @@ async def toggle(ctx, arg, mode=None):
 
 @tasks.loop(seconds=60)
 async def updateCourses():
+    print("60 seconds passed, running refresh sequence")
     notifyList = await tt.refreshData()
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     
-    # notify all of the users
-    for id, notifChannel, notifDM, course, title, crn in notifyList:
-        if notifChannel:
-            await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
-        if notifDM:
-            
-            try:
-                user = await bot.fetch_user(id)
-                await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
-            except:
-                print("Could not send DM, probably got DMs off")
-        
+    print(notifyList)
+    if notifyList:
+        print("Notify list exists, continue with notifying")
+        # notify all of the users
+        for id, notifChannel, notifDM, course, title, crn in notifyList:
+            if notifChannel:
+                await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+            if notifDM:
+                
+                try:
+                    user = await bot.fetch_user(id)
+                    await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+                except:
+                    print("Could not send DM, probably got DMs off")
+    else:
+        print("Notify list does not exist")
+    print("Refresh sequence finished")
 bot.run(TOKEN)
