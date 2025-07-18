@@ -18,7 +18,7 @@ class Scraper:
     """
     async def findCourse(self, crn):
         async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True, slow_mo=200)
+            browser = await p.chromium.launch(headless=True, slow_mo=50)
             load_dotenv()
             context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
             self.page = await context.new_page()
@@ -56,21 +56,21 @@ class Scraper:
     """
     async def runScraper(self, courseList, termyear="202509"):
         async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True, slow_mo=200)
+            browser = await p.chromium.launch(headless=True, slow_mo=50)
             context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
             self.page = await context.new_page()
             await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
             
             print("preparing to resolve login")
-            await self.resolveLogin(self.page) # make sure we are on the timetable
+            await self.resolveLogin() # make sure we are on the timetable
             
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
                 await self.submitClassForm(course.crn, termyear)
                 data = await self.extractClassInfo()
-                if data["crn"] == None: # this might not be needed but in the off chance like something doesnt work out
+                if data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
-                course.updateSeats(int(data["Seats"]))
+                course.updateSeats(int(data[6]))
                 # get the class info from said page, then idk
             
             # await page.screenshot(path="test.png")
@@ -145,6 +145,9 @@ class Scraper:
 
     """
     Extracts the class info from the HTML page
+    
+    Returns:
+        Class values as a tuple
     """
     async def extractClassInfo(self):
         html = await self.page.content()        

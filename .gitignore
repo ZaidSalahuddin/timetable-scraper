@@ -1,4 +1,7 @@
 .env
 oldScraper/
 oldTestingFiles/
+logs/
+__pycache__/
+timetableData.json
 vt_login_state.json
