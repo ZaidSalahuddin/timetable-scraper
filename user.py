@@ -1,12 +1,11 @@
 from dataclasses import dataclass, field
-from typing import List
-from course import Course
+
 
 @dataclass
 class User:
     username: str
     id: int
-    watchlist: [] = field(default_factory=list)
+    watchlist: [] = field(default_factory=list) # should be a list of Course Objects
     notifChannel: bool = True
     notifDM: bool = False
     
@@ -29,3 +28,13 @@ class User:
                 self.watchlist.remove(course)
                 return course
         return None
+    
+    """
+    converts the object into a dictionary
+    """
+    def toDict(self):
+        return {"username":self.username,
+                "id":self.id,
+                "watchlist": [course.crn for course in self.watchlist],
+                "notifChannel":self.notifChannel,
+                "notifDM": self.notifDM}
