@@ -136,11 +136,13 @@ class Scraper:
         
         await self.page.fill('input[name="crn"]', crn) # crn
         
+        # TODO NEED A WAY TO TRACK ONLINE CLASSES AS WELL
+        
         # submit the form data, then extract the class data from it
         await self.page.click('input[name="BTN_PRESSED"][value="FIND class sections"]') # submit the form
         
         html = await self.page.content()
-        data = self.extractClassInfo()
+        data = await self.extractClassInfo()
         return data
 
     """
