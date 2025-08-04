@@ -82,7 +82,7 @@ async def on_message(message):
 """
 this also for funzies ish, just to notify when the bot is up/down
 """
-@bot.command()
+@bot.command(help='Ping the bot!')
 async def ping(ctx):
     print(f"recieved ping from {ctx.author.name} (userid: {ctx.author.id}), returining pong!")
     await ctx.send("pong!")
@@ -90,7 +90,7 @@ async def ping(ctx):
 """
 adds a class to be tracked
 """
-@bot.command(name='track', help='Track a class with the crn')
+@bot.command(name='track', help='Track a class with the crn (please track <crn>)')
 async def track(ctx, crn):
     print(f"recieved track request from {ctx.author.name} (userid: {ctx.author.id}), validating crn ({crn})")
     # validate the crn
@@ -130,7 +130,7 @@ async def track(ctx, crn):
     
             
     
-@bot.command(name='remove', help='Track a class ')
+@bot.command(name='remove', help='Track a class (please remove <crn>)')
 async def remove(ctx, crn):
     id = ctx.author.id
     if len(crn) > 5 or len(crn) < 5 or not crn.isdigit():
@@ -165,14 +165,14 @@ async def list(ctx):
     # TODO List all the courses and message them being tracked
     message = ""
     for course in user.watchlist:
-        message += f"{course.crn} - {course.course} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n"
+        message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n"
     
     await ctx.send(f"yo <@{id}> you are tracking {len(user.watchlist)} classes: \n```{message}```")
 
 """
 user messages to change how they get notified (channels, dms, both)
 """
-@bot.command(name='toggle', help='toggles the dm/channel function')
+@bot.command(name='toggle', help='toggles the dm/channel function (please toggle <dm/channel> <on/off>)')
 async def toggle(ctx, arg, mode=None):
     id = ctx.author.id
     user = tt.containsUser(id)
