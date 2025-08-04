@@ -39,6 +39,7 @@ class TimetableManager:
                     if course in user.watchlist:
                         dataTuple = (user.id, user.notifChannel, user.notifDM, course.course, course.title, course.crn)
                         notifyList.append(dataTuple)
+                course.spotOpened = False # CHAT GPT BUG FIX; COULD BREAK
         # save the data rq then like idk
         self.saveData()
         return notifyList
