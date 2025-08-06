@@ -165,7 +165,7 @@ async def list(ctx):
     # TODO List all the courses and message them being tracked
     message = ""
     for course in user.watchlist:
-        message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n"
+        message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n\n"
     
     await ctx.send(f"yo <@{id}> you are tracking {len(user.watchlist)} classes: \n```{message}```")
 
