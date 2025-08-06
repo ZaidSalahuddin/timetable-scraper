@@ -175,7 +175,10 @@ class Scraper:
         finally:
             # lets make it a tuple
             # because when its full it has some extra text with it
-            if values[6] == "Full0":
+            try:
+                if values[6].startswith("Full"):
+                    values[6] = values[6][4:]
+            except:
                 values[6] = "0"
             #print(course_info)
             return tuple(values)
