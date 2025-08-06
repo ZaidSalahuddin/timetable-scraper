@@ -27,7 +27,7 @@ class Course:
         return self.seatsLeft == 0
 
     def updateSeats(self, updatedSeats):
-        print(f"SEATS CHANGED FROM {self.seatsLeft} TO {updatedSeats}")
+        print(f"SEATS FOR {self.crn} ({self.course}) CHANGED FROM {self.seatsLeft} TO {updatedSeats}")
         # should use the webscraper to get data on the status of the class
         if int(updatedSeats) > 0 and int(self.seatsLeft) <= 0:
             # if the number of seats increased from zero to not zero, then change the status
@@ -35,7 +35,7 @@ class Course:
             # HOWEVER, I am putting an additional check here because of a bug where it misreads the thing
             # this is assuming that there is no way for the capacity of a class to jump from completly full to completly empty
             # might cause problems but should prolly still be fine overall
-            if self.capacity == int(updatedSeats):
+            if int(self.capacity) == int(updatedSeats):
                 print("UNREASONABLE, cancelling the spot opened thing")
                 return 
             
