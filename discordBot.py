@@ -5,6 +5,7 @@ from discord.ext import commands
 from discord.ext import tasks
 from dotenv import load_dotenv
 from TimetableManager import TimetableManager
+from datetime import datetime
 import logging # take care of logging later i guess
 
 load_dotenv()
@@ -241,5 +242,6 @@ async def updateCourses():
                     print("Could not send DM, probably got DMs off")
     else:
         print("Notify list does not exist")
-    print("Refresh sequence finished")
+    now = datetime.now()
+    print(f"Refresh sequence finished at {now.strftime('%Y-%m-%d %H:%M:%S')}")
 bot.run(TOKEN)
