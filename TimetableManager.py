@@ -48,19 +48,46 @@ class TimetableManager:
     function that cleans up any unused course and user objects, to streamline the scraping process
     """
     def cleanUpData(self):
+        print("starting clean up process")
+        print("raw user data __________________________")
+        print(self.users)
+        print("raw course data __________________________")
+        print(self.watchlist)
+        print("___________________________________________")
+        
+        # makes a list of users that still have classes tracked
+        cleanUsers = []
         for user in self.users:
-            if len(user.watchlist) <= 0:
-                self.users.remove(user)
-        # for each course, check if there is a user watching that course
-        for course in self.watchlist:
-            # loop thru all the users
-            for user in self.users:
-                # if it is in a watchlist, move on
-                if course in user.watchlist:
-                    break
+            if len(user.watchlist) > 0:
+                print(f"user {user.username} has classes watched, keeping them")
+                cleanUsers.append(user)
             else:
-                self.watchlist.remove(course)
+                print(f"user {user.username} has classes no classes watched, removing them")
+        self.users = cleanUsers
+
+        watched_crns = {c.crn for u in self.users for c in u.watchlist}
+        if not watched_crns:
+            print("no watched CRNs; clearing watchlist")
+            self.watchlist = []
+            print("finished cleanup")
+            return
+        
+        # for each course, check if there is a user watching that course
+        cleanCourses = []
+        for course in self.watchlist:
+            print(f"checking course: {course.course}, crn {course.crn}")
+            # loop thru all the users
+            # if it is in a watchlist, move on
+            if course.crn in watched_crns:
+                print(f"{course.course} {course.crn} is in someones watchlist, moving to next course")
+                cleanCourses.append(course)
+            else:
+                print(f"{course.course} {course.crn}, not on any list, removing")
             # if it wasnt found in any watch list, remove it
+
+        self.watchlist = cleanCourses
+
+        print("finished cleanup")
             
     
     # User commands
@@ -119,6 +146,7 @@ class TimetableManager:
     creates a file to save users previous data, in case the bot shuts down
     """
     def saveData(self):
+        print("\n saving timetable data... \n")
         # save the users data
         userData = [user.toDict() for user in self.users]
         # save the course data
