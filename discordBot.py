@@ -180,7 +180,7 @@ similar to the list function, but helps track other users
 @bot.command(name='listuser', help='List all the classes a user is tracking (please listuser <userid>)')
 async def listuser(ctx, userid):
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.containsUser(userid)
     if not user:
         # if it doesnt then tell them that
         await ctx.send(f"user {userid} arnt tracking any coruses")
