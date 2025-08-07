@@ -132,7 +132,7 @@ async def track(ctx, crn):
     
             
     
-@bot.command(name='remove', help='Track a class (please remove <crn>)')
+@bot.command(name='remove', help='Stop tracking a class (please remove <crn>)')
 async def remove(ctx, crn):
     id = ctx.author.id
     if len(crn) > 5 or len(crn) < 5 or not crn.isdigit():
@@ -155,6 +155,9 @@ async def remove(ctx, crn):
     # message the user that the course was sucessfully removed
     await ctx.send(f"<@{id}> sucessfully stopped tracking {course.course}, {course.title} (crn: {course.crn})")
     
+"""
+list all the classes a person is tracking
+"""
 @bot.command(name='list', help='List all the classes you are tracking')
 async def list(ctx):
     id = ctx.author.id
@@ -170,6 +173,24 @@ async def list(ctx):
         message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n\n"
     
     await ctx.send(f"yo <@{id}> you are tracking {len(user.watchlist)} classes: \n```{message}```")
+
+"""
+similar to the list function, but helps track other users
+"""
+@bot.command(name='listuser', help='List all the classes a user is tracking (please listuser <userid>)')
+async def listuser(ctx, userid):
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then tell them that
+        await ctx.send(f"user {userid} arnt tracking any coruses")
+        return
+    # TODO List all the courses and message them being tracked
+    message = ""
+    for course in user.watchlist:
+        message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n\n"
+    
+    await ctx.send(f"user {userid} is tracking {len(user.watchlist)} classes: \n```{message}```")
 
 """
 user messages to change how they get notified (channels, dms, both)
