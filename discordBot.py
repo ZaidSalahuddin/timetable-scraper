@@ -38,6 +38,7 @@ async def shutdown(ctx):
     if ctx.author.id != ADMIN_USER_ID: 
         await ctx.send("nope")
         return
+    tt.saveData()
     channel = bot.get_channel(MAIN_CHANNEL_ID) 
     await channel.send("dispenser down")
     await bot.close()
