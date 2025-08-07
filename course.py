@@ -35,7 +35,7 @@ class Course:
             # HOWEVER, I am putting an additional check here because of a bug where it misreads the thing
             # this is assuming that there is no way for the capacity of a class to jump from completly full to completly empty
             # might cause problems but should prolly still be fine overall
-            if int(self.capacity) == int(updatedSeats):
+            if int(self.capacity) <= int(updatedSeats):
                 print("UNREASONABLE, cancelling the spot opened thing")
                 return 
             
