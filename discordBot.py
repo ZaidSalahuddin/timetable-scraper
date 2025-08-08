@@ -74,6 +74,11 @@ async def on_message(message):
         await message.channel.send("much obliged")
         return
     
+    if message.content.lower() == "thank":
+        print(f"Recived message {message.content} from {message.author.name}, being pol")
+        await message.channel.send("welc")
+        return
+    
     if message.content.lower() == 'sybau' or message.content.lower() == 'sygau':
         print(f"Recived message {message.content} from {message.author.name}, ts pmo bruh")
         await message.channel.send('🥀🥀🥀')
@@ -121,7 +126,7 @@ async def track(ctx, crn):
         # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
         if not course.crn:
             # TODO send an error message
-            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or you should try again")
+            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or there is an issue with the timetable. please try again")
             return 
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
@@ -167,7 +172,6 @@ async def list(ctx):
         # if it doesnt then tell them that
         await ctx.send("you arnt tracking any coruses")
         return
-    # TODO List all the courses and message them being tracked
     message = ""
     for course in user.watchlist:
         message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n\n"
@@ -185,11 +189,10 @@ async def listuser(ctx, userid):
         # if it doesnt then tell them that
         await ctx.send(f"user {userid} arnt tracking any coruses")
         return
-    # TODO List all the courses and message them being tracked
     message = ""
     for course in user.watchlist:
         message += f"{course.crn} - {course.course} | Days: {course.days}, {course.begin} - {course.end} | {course.title}, Instructor: {course.instructor}, Capacity: {course.capacity}, Seats Open:{course.seatsLeft} \n\n"
-    
+
     await ctx.send(f"user {userid} is tracking {len(user.watchlist)} classes: \n```{message}```")
 
 """
@@ -203,11 +206,11 @@ async def toggle(ctx, arg, mode=None):
     if not user:
         await ctx.send("you arnt tracking any courses")
         return
-    if arg.lower() != "dm" or arg.lower() != "channel":
+    if arg.lower() not in ("dm", "channel"):
         await ctx.send("invalid argument: please input either dm or channel")
         return
     # for the mode argument, if it isnt on or off, then just make it toggle
-    if mode == None or mode.lower() != "on" or mode.lower() != "off":
+    if mode == None or mode.lower() not in ("on", "off"):
         if arg.lower() == "dm":
             user.notifDM = not user.notifDM
             if user.notifDM:
@@ -248,7 +251,8 @@ async def updateCourses():
     print(f"60 seconds passed, running refresh sequence at {start}")
     notifyList = await tt.refreshData()
     channel = bot.get_channel(MAIN_CHANNEL_ID)
-    
+    end_refreshdata = datetime.now() - start
+
     print(notifyList)
     if notifyList:
         print("Notify list exists, continue with notifying")
@@ -267,5 +271,10 @@ async def updateCourses():
         print("Notify list does not exist")
     end = datetime.now()
     change = end - start
+    
+    if len(tt.watchlist) != 0:
+        print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
     print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds")
+
+
 bot.run(TOKEN)
