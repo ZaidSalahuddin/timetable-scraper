@@ -244,7 +244,8 @@ async def toggle(ctx, arg, mode=None):
 
 @tasks.loop(seconds=60)
 async def updateCourses():
-    print("60 seconds passed, running refresh sequence")
+    start = datetime.now()
+    print(f"60 seconds passed, running refresh sequence at {start}")
     notifyList = await tt.refreshData()
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     
@@ -264,6 +265,7 @@ async def updateCourses():
                     print("Could not send DM, probably got DMs off")
     else:
         print("Notify list does not exist")
-    now = datetime.now()
-    print(f"Refresh sequence finished at {now.strftime('%Y-%m-%d %H:%M:%S')}")
+    end = datetime.now()
+    change = end - start
+    print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds")
 bot.run(TOKEN)
