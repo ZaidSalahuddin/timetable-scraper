@@ -52,20 +52,28 @@ pauses bot refresh operation
 """
 @bot.command(name='pause', help='pauses bot refresh operation')
 async def pause(ctx):
+    global PAUSED
     if ctx.author.id != ADMIN_USER_ID: 
         await ctx.send("nope")
         return
+    print("Dispenser paused")
     PAUSED = True
+    channel = bot.get_channel(MAIN_CHANNEL_ID)
+    await channel.send("dispenser paused")
 
 """
 resumes bot refresh operation
 """
 @bot.command(name='resume', help='pauses bot refresh operation')
 async def resume(ctx):
+    global PAUSED
     if ctx.author.id != ADMIN_USER_ID: 
         await ctx.send("nope")
         return
+    print("dispenser resumed")
     PAUSED = False
+    channel = bot.get_channel(MAIN_CHANNEL_ID)
+    await channel.send("buildin a dispenser")
 
         
 """
@@ -269,9 +277,10 @@ async def toggle(ctx, arg, mode=None):
 
 @tasks.loop(seconds=60)
 async def updateCourses():
+    global PAUSED
     start = datetime.now()
     if PAUSED:
-        print(f"Bot paused at {start}; no operation running")
+        print(f"Bot status paused at {start}; no operation running")
         return
     
     print(f"60 seconds passed, running refresh sequence at {start}")
@@ -280,8 +289,8 @@ async def updateCourses():
         notifyList = await tt.refreshData()
     except InvalidCookies as e:
         print("invalid cookies error")
-        await channel.send(f"<@{ADMIN_USER_ID}> Cookies invalid, plese manually refresh the cookies.")
-        await channel.send("dispenser paused")
+        await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
+        await channel.send("<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
         PAUSED = True
         return
 
