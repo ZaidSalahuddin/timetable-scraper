@@ -283,7 +283,7 @@ async def refresh(ctx, refreshRate):
     if ctx.author.id != ADMIN_USER_ID: 
         await ctx.send("nope")
         return
-    
+    refreshRate = int(refreshRate)
     if refreshRate < 15:
         await ctx.send("Refresh rate too fast! please try a higher number")
         return
