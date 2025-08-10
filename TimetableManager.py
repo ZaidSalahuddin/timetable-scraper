@@ -32,7 +32,7 @@ class TimetableManager:
             await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
         except InvalidCookies as e:
             raise
-        
+
         # TODO now parse thru the watchlist, and find out what classes info has changed
         notifyList = []
 
@@ -151,7 +151,7 @@ class TimetableManager:
     creates a file to save users previous data, in case the bot shuts down
     """
     def saveData(self):
-        print("\n saving timetable data... \n")
+        print("\n saving timetable data...")
         # save the users data
         userData = [user.toDict() for user in self.users]
         # save the course data
