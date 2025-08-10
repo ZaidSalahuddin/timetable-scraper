@@ -15,6 +15,7 @@ TOKEN = os.getenv('DISCORD_TOKEN')
 ADMIN_USER_ID = int(os.getenv("ADMIN_USER_ID"))
 MAIN_CHANNEL_ID = int(os.getenv("MAIN_CHANNEL_ID"))
 
+REFRESH_RATE = 60
 PAUSED = False
 
 # the bot intents
@@ -274,8 +275,25 @@ async def toggle(ctx, arg, mode=None):
             await ctx.send(f"Notifications through the channel turned OFF")
         return
     
+"""
+change the refresh time of the updated courses
+"""
+@bot.command(name='refresh', help='set the bot refresh rate')
+async def refresh(ctx, refreshRate):
+    if ctx.author.id != ADMIN_USER_ID: 
+        await ctx.send("nope")
+        return
+    
+    if refreshRate < 15:
+        await ctx.send("Refresh rate too fast! please try a higher number")
+        return
+    
+    global REFRESH_RATE
+    REFRESH_RATE = refreshRate
+    updateCourses.change_interval(seconds=REFRESH_RATE)
+    await ctx.send(f"Refresh rate set to {refreshRate} seconds!")
 
-@tasks.loop(seconds=60)
+@tasks.loop(seconds=REFRESH_RATE)
 async def updateCourses():
     global PAUSED
     start = datetime.now()
@@ -283,7 +301,7 @@ async def updateCourses():
         print(f"Bot status paused at {start}; no operation running")
         return
     
-    print(f"60 seconds passed, running refresh sequence at {start}")
+    print(f"{REFRESH_RATE} seconds passed, running refresh sequence at {start}")
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     try:
         notifyList = await tt.refreshData()
