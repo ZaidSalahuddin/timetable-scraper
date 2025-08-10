@@ -24,7 +24,11 @@ class Scraper:
             self.page = await context.new_page()
             await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
             
-            await self.resolveLogin() # make sure we are on the timetable
+            try:
+                await self.resolveLogin() # make sure we are on the timetable
+            except InvalidCookies as e:
+                await browser.close()
+                raise 
             
             # finds the course details
             await self.submitClassForm(crn, "202509") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
@@ -62,7 +66,11 @@ class Scraper:
             await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
             
             print("preparing to resolve login")
-            await self.resolveLogin() # make sure we are on the timetable
+            try:
+                await self.resolveLogin() # make sure we are on the timetable
+            except InvalidCookies as e:
+                await browser.close()
+                raise
             
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
@@ -81,6 +89,7 @@ class Scraper:
     Helper function to resolve the instances where hokie spa tells you to return to login page
     """
     async def resolveLogin(self):
+        tryCounter = 0
         # NEED AN EXTRA CHECK HERE TO ENSURE THAT IT IS ON THE TIMETABLE PAGE
         while not await self.headerContains("Virginia Tech Timetable of Classes"):
             if await self.headerContains("User Logout"): # checks if it is on the logout screen
@@ -93,8 +102,17 @@ class Scraper:
                 # wait for anchor to exist, then hit the timetable button
                 await self.page.wait_for_selector('text=Timetable of Classes', timeout=5000)
                 await self.page.click('text=Timetable of Classes')
+            elif await self.headerContains("Login to Virginia Tech"):
+                # wait for anchor to exist, then hit the timetable button
+                print("Cookie invalid; need to log back in")
+                raise InvalidCookies("Cookies Invalid, please refresh the login state")
             else:
                 print("Error: Not on the Log-out Page OR the hokie spa main page. not built for ts acc finna crash out")
+                tryCounter += 1
+                if tryCounter%100 == 0:
+                    print("too many tries, refreshing page _______________________________________")
+                    await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
+                    await self.page.wait_for_load_state("load")
         # end of check
         
     """
@@ -193,3 +211,9 @@ class Scraper:
         current_month = datetime.today().month
         term_month = max(key for key in term_months if key <= current_month)
         return '%d%s' % (current_year, str(term_month).zfill(2))
+    
+
+class InvalidCookies(Exception):
+    def __init__(self, message, errors):            
+        # Call the base class constructor with the parameters it needs
+        super().__init__(message)

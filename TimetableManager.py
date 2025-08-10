@@ -1,4 +1,4 @@
-from scraper import Scraper
+from scraper import Scraper, InvalidCookies
 from user import User
 from course import Course
 import json
@@ -14,6 +14,7 @@ class TimetableManager:
     
     def main(self):
         # have a loop here that keeps the scraper open, but like loops or smth idk
+        # TODO Remove this? I dont think it is needed anymore
         pass
     
     """
@@ -27,7 +28,11 @@ class TimetableManager:
         if len(self.watchlist) <= 0:
             return
         self.cleanUpData() # clean up information before running scraper
-        await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
+        try:
+            await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
+        except InvalidCookies as e:
+            raise
+        
         # TODO now parse thru the watchlist, and find out what classes info has changed
         notifyList = []
 
@@ -129,7 +134,7 @@ class TimetableManager:
         the course object it just created, if it did. None if it didnt
     """
     async def addCourse(self, crn):
-        course = await self.scraper.findCourse(crn)
+        course = await self.scraper.findCourse(crn) # TODO add error exception handling hree
         if course:
             self.watchlist.append(course)
             return course

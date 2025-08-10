@@ -1,5 +1,6 @@
 import os
 
+from scraper import InvalidCookies
 import discord
 from discord.ext import commands
 from discord.ext import tasks
@@ -13,6 +14,8 @@ load_dotenv()
 TOKEN = os.getenv('DISCORD_TOKEN')
 ADMIN_USER_ID = int(os.getenv("ADMIN_USER_ID"))
 MAIN_CHANNEL_ID = int(os.getenv("MAIN_CHANNEL_ID"))
+
+PAUSED = False
 
 # the bot intents
 intents = discord.Intents.default()
@@ -44,6 +47,25 @@ async def shutdown(ctx):
     await bot.close()
     exit()
     
+"""
+pauses bot refresh operation
+"""
+@bot.command(name='pause', help='pauses bot refresh operation')
+async def pause(ctx):
+    if ctx.author.id != ADMIN_USER_ID: 
+        await ctx.send("nope")
+        return
+    PAUSED = True
+
+"""
+resumes bot refresh operation
+"""
+@bot.command(name='resume', help='pauses bot refresh operation')
+async def resume(ctx):
+    if ctx.author.id != ADMIN_USER_ID: 
+        await ctx.send("nope")
+        return
+    PAUSED = False
 
         
 """
@@ -125,8 +147,8 @@ async def track(ctx, crn):
         course = await tt.addCourse(crn)
         # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
         if not course.crn:
-            # TODO send an error message
-            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or there is an issue with the timetable. please try again")
+            # TODO find a way to make this loop a little bit? There was an issue where the crn was valid but for some reason it couldnt get a table
+            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or there is an issue with the timetable. if {crn} is valid, you might need to try again a couple of times")
             return 
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
@@ -248,9 +270,21 @@ async def toggle(ctx, arg, mode=None):
 @tasks.loop(seconds=60)
 async def updateCourses():
     start = datetime.now()
+    if PAUSED:
+        print(f"Bot paused at {start}; no operation running")
+        return
+    
     print(f"60 seconds passed, running refresh sequence at {start}")
-    notifyList = await tt.refreshData()
     channel = bot.get_channel(MAIN_CHANNEL_ID)
+    try:
+        notifyList = await tt.refreshData()
+    except InvalidCookies as e:
+        print("invalid cookies error")
+        await channel.send(f"<@{ADMIN_USER_ID}> Cookies invalid, plese manually refresh the cookies.")
+        await channel.send("dispenser paused")
+        PAUSED = True
+        return
+
     end_refreshdata = datetime.now() - start
 
     print(notifyList)
