@@ -31,7 +31,7 @@ class Scraper:
                 raise 
             
             # finds the course details
-            await self.submitClassForm(crn, "202509") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
+            await self.submitClassForm(crn, "202601") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
             data = await self.extractClassInfo()
             # get the class info from said page, then idk
             
@@ -58,7 +58,7 @@ class Scraper:
     """
     Runs the scraper on the given list of Courses, as well as updating the seats left in those courses
     """
-    async def runScraper(self, courseList, termyear="202509"):
+    async def runScraper(self, courseList, termyear="202601"):
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True, slow_mo=50)
             context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
@@ -214,6 +214,6 @@ class Scraper:
     
 
 class InvalidCookies(Exception):
-    def __init__(self, message, errors):            
+    def __init__(self, message):            
         # Call the base class constructor with the parameters it needs
         super().__init__(message)
