@@ -18,6 +18,21 @@ class Course:
     exam: str = ""
     spotOpened: bool = False # boolean indicating wheather the class went from zero to not zero last time the thing checked
         
+    '''
+    fix string being like other shit error for some reason
+    if capacity is bad, js set it to zero and the timetable manager will catch it
+    '''
+    def __post_init__(self):
+        try:
+            self.seatsLeft = int(self.seatsLeft)
+        except:
+            self.seatsLeft = 0
+
+        try:
+            self.capacity = int(self.capacity)
+        except:
+            self.capacity = 0
+
     def __eq__(self, other):
         if isinstance(other, Course):
             return self.crn == other.crn
@@ -28,14 +43,21 @@ class Course:
 
     def updateSeats(self, updatedSeats):
         print(f"SEATS FOR {self.crn} ({self.course}) CHANGED FROM {self.seatsLeft} TO {updatedSeats}")
+        # quick fix to try and prevent a situation where a stirng somehow ends up in here
+        try:
+            new_seats = int(updatedSeats)
+        except (TypeError, ValueError):
+            print(f"Invalid updatedSeats '{updatedSeats}' for {self.crn}, skipping update")
+            return
+        
         # should use the webscraper to get data on the status of the class
-        if int(updatedSeats) > 0 and int(self.seatsLeft) <= 0:
+        if new_seats > 0 and int(self.seatsLeft) <= 0:
             # if the number of seats increased from zero to not zero, then change the status
 
             # HOWEVER, I am putting an additional check here because of a bug where it misreads the thing
             # this is assuming that there is no way for the capacity of a class to jump from completly full to completly empty
             # might cause problems but should prolly still be fine overall
-            if int(self.capacity) <= int(updatedSeats):
+            if int(self.capacity) <= new_seats:
                 print("UNREASONABLE, cancelling the spot opened thing")
                 return 
             

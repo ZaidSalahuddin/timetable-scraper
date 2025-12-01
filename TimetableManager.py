@@ -4,8 +4,8 @@ from course import Course
 import json
 
 class TimetableManager:
-    TERM_YEAR = "202509" # change this as needed
-    TERM_YEAR_NAME = "Fall 2025" # change this as needed too
+    TERM_YEAR = "202601" # change this as needed
+    TERM_YEAR_NAME = "Spring 2026" # change this as needed too
     
     def __init__(self):
         self.scraper = Scraper()
@@ -89,6 +89,13 @@ class TimetableManager:
             else:
                 print(f"{course.course} {course.crn}, not on any list, removing")
             # if it wasnt found in any watch list, remove it
+
+            # this is to fix any issues with capacity
+            if course.capacity == 0:
+                print(f"course {course.course} (crn {course.crn}) found with bad capacity, refreshing course")
+                tempCRN = course.crn
+                self.removeCourse(course)
+                self.addCourse(tempCRN)
 
         self.watchlist = cleanCourses
 
