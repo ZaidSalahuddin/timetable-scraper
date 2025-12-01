@@ -292,6 +292,7 @@ async def refresh(ctx, refreshRate):
     REFRESH_RATE = refreshRate
     updateCourses.change_interval(seconds=REFRESH_RATE)
     await ctx.send(f"Refresh rate set to {refreshRate} seconds!")
+    print(f"refresh rate updated to {refreshRate}")
 
 @tasks.loop(seconds=REFRESH_RATE)
 async def updateCourses():
@@ -303,12 +304,13 @@ async def updateCourses():
     
     print(f"{REFRESH_RATE} seconds passed, running refresh sequence at {start}")
     channel = bot.get_channel(MAIN_CHANNEL_ID)
+    # TODO add a thing to catch a timeout error
     try:
         notifyList = await tt.refreshData()
     except InvalidCookies as e:
         print("invalid cookies error")
         await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
-        await channel.send("<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
+        await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
         PAUSED = True
         return
 
