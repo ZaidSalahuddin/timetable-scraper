@@ -147,7 +147,8 @@ class Scraper:
                 print("Cookie invalid; need to log back in")
                 raise InvalidCookies("Cookies Invalid, please refresh the login state")
             else:
-                print("Error: Not on the Log-out Page OR the hokie spa main page. not built for ts acc finna crash out")
+                if (tryCounter%10==0):
+                    print("Not on the Log-out Page OR the hokie spa main page yet")
                 tryCounter += 1
                 if tryCounter%100 == 0:
                     print("too many tries, refreshing page _______________________________________")
@@ -167,7 +168,7 @@ class Scraper:
                     if text and target.lower() in text.lower():
                         return True
         except Exception as e:        
-            print(f"[headerContains] skipped due to Exception: {e}")    
+            print(f"headerContains skipped due to Exception")    
         return False
 
     """

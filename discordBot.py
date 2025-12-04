@@ -25,6 +25,8 @@ intents.message_content = True
 bot = commands.Bot(intents=intents, command_prefix='please ') # because we are polite around here type shit
 tt = TimetableManager() # tt
 
+runtimeStart = datetime.now()
+
 @bot.event
 async def on_ready():
     print(f'{bot.user.name} has connected to Discord!')
@@ -324,7 +326,6 @@ async def updateCourses():
             if notifChannel:
                 await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
             if notifDM:
-                
                 try:
                     user = await bot.fetch_user(id)
                     await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
@@ -334,10 +335,11 @@ async def updateCourses():
         print("Notify list does not exist")
     end = datetime.now()
     change = end - start
+    totalRuntime = end - runtimeStart
     
     if len(tt.watchlist) != 0:
         print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
-    print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds")
+    print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
 
 
 bot.run(TOKEN)

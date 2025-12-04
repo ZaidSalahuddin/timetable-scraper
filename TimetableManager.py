@@ -54,11 +54,13 @@ class TimetableManager:
     """
     def cleanUpData(self):
         print("starting clean up process")
+        '''
         print("raw user data __________________________")
         print(self.users)
         print("raw course data __________________________")
         print(self.watchlist)
         print("___________________________________________")
+        '''
         
         # makes a list of users that still have classes tracked
         cleanUsers = []
