@@ -91,11 +91,14 @@ class TimetableManager:
             # if it wasnt found in any watch list, remove it
 
             # this is to fix any issues with capacity
-            if course.capacity == 0:
+            if course.capacity <= 0:
                 print(f"course {course.course} (crn {course.crn}) found with bad capacity, refreshing course")
                 tempCRN = course.crn
+                print("removing course")
                 self.removeCourse(course)
+                print("readding course")
                 self.addCourse(tempCRN)
+
 
         self.watchlist = cleanCourses
 
@@ -141,17 +144,24 @@ class TimetableManager:
         the course object it just created, if it did. None if it didnt
     """
     async def addCourse(self, crn):
+        print(f"searching for course crn {crn} to add")
         course = await self.scraper.findCourse(crn) # TODO add error exception handling hree
         if course:
+            print(f"course crn {crn} found, adding to list with data")
+            print(course.toDict())
             self.watchlist.append(course)
             return course
-
+        
+        print(f"course crn {crn} not found, cannot add")
         return None
               
     def removeCourse(self, course):
+        print(f"searching for {course.course} {course.title} crn {course.crn} to remove")
         if course in self.watchlist:
+            print(f"course {course.course} {course.title} crn {course.crn} found, removing...")
             self.watchlist.remove(course)
             return True
+        print(f"course {course.course} {course.title} crn {course.crn} not found found")
         return False
     
     """
