@@ -8,6 +8,7 @@ from course import Course
 class Scraper:
     def __init__(self):
         self.page = None
+        self.browser = None
     
     # TIMETABLE NAVIGATION FUNCTIONS
     
@@ -18,17 +19,25 @@ class Scraper:
     """
     async def findCourse(self, crn):
         async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True, slow_mo=50)
-            load_dotenv()
-            context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
-            self.page = await context.new_page()
-            await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
-            
-            try:
-                await self.resolveLogin() # make sure we are on the timetable
-            except InvalidCookies as e:
-                await browser.close()
-                raise 
+            # bottom lines have been replaced by a function and a loop?
+            #browser = await p.chromium.launch(headless=True, slow_mo=50)
+            #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
+            #self.page = await context.new_page()
+            #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
+            counter = 0
+            while(counter < 3):
+                await self.setUpBrowser(counter, p)
+                print("preparing to resolve login")
+                try:
+                    await self.resolveLogin() # make sure we are on the timetable
+                    break # we are done
+                except InvalidCookies as e:
+                    if (counter < 2):
+                        print(f"login failed on attempt {counter}")
+                        counter += 1
+                    else:
+                        await self.browser.close()
+                    raise
             
             # finds the course details
             await self.submitClassForm(crn, "202601") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
@@ -51,7 +60,7 @@ class Scraper:
             
             # await page.screenshot(path="test.png")
             
-            await browser.close()
+            await self.browser.close()
             
             return newCourse
     
@@ -60,17 +69,26 @@ class Scraper:
     """
     async def runScraper(self, courseList, termyear="202601"):
         async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True, slow_mo=50)
-            context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
-            self.page = await context.new_page()
-            await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
             
-            print("preparing to resolve login")
-            try:
-                await self.resolveLogin() # make sure we are on the timetable
-            except InvalidCookies as e:
-                await browser.close()
-                raise
+            # bottom lines have been replaced by a function and a loop?
+            #browser = await p.chromium.launch(headless=True, slow_mo=50)
+            #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
+            #self.page = await context.new_page()
+            #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
+            counter = 0
+            while(counter < 3):
+                await self.setUpBrowser(counter, p)
+                print("preparing to resolve login")
+                try:
+                    await self.resolveLogin() # make sure we are on the timetable
+                    break # we are done
+                except InvalidCookies as e:
+                    if (counter < 2):
+                        print(f"login failed on attempt {counter}")
+                        counter += 1
+                    else:
+                        await self.browser.close()
+                    raise
             
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
@@ -83,7 +101,29 @@ class Scraper:
             
             # await page.screenshot(path="test.png")
             
-            await browser.close()
+            await self.browser.close()
+
+    """
+    another helper function to help make remote refreshing of cookies possible
+    login state: 0 for normal local file path, 1 for backup onedrive path, 2 for pass
+    p: just the playwright object, it kinda needs this i think i forgot 
+    """
+    async def setUpBrowser(self, loginState, p):
+        print("setting up browser")
+        if (loginState >= 2):
+            print("tried both main and backup, both invalid need refresh")
+            return
+        
+        print(f"using loginstate {loginState}")
+        loginPath = os.getenv("LOGIN_STATE")
+        if (loginState == 1):
+            loginPath = os.getenv("BACKUP_LOGIN_STATE")
+        
+        self.browser = await p.chromium.launch(headless=True, slow_mo=50)
+        context = await self.browser.new_context(storage_state=loginPath) # load up the logged in state
+        self.page = await context.new_page()
+        await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
+        return
 
     """
     Helper function to resolve the instances where hokie spa tells you to return to login page
