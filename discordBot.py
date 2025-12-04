@@ -155,21 +155,27 @@ async def track(ctx, crn):
     if not course:
         print(f"Course doesnt exist in watchlist, scraping for course")
         # if it dont exits call up the scraper to create that course object
-        course = await tt.addCourse(crn)
-        # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
-        if not course.crn:
-            # TODO find a way to make this loop a little bit? There was an issue where the crn was valid but for some reason it couldnt get a table
-            await ctx.send(f"cant find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either it doesnt exist or there is an issue with the timetable. if {crn} is valid, you might need to try again a couple of times")
-            return 
+        # repeat this like multiple times becasue sometimes it fails for somereason
+        for i in range(5):
+            course = await tt.addCourse(crn)
+            # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
+            if not course.crn:
+                if i <= 3:
+                    print(f"failed to find course on attempt {i}, trying again")
+                    continue
+                await ctx.send(f"failed to find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either there is an issue with the timetable, or it doesnt exist. if {crn} is valid, try running the command again a couple times")
+                return 
+            else:
+                break
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
     print(course)
     user.addCourse(course)
-    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")
-    # TODO add a message that informs the course is now tracked
-    
-            
-    
+    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")    
+
+"""
+removes a class from a users watchlist
+"""
 @bot.command(name='remove', help='Stop tracking a class (please remove <crn>)')
 async def remove(ctx, crn):
     id = ctx.author.id
