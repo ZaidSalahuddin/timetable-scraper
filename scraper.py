@@ -88,7 +88,7 @@ class Scraper:
                         counter += 1
                     else:
                         await self.browser.close()
-                    raise
+                        raise
             
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
