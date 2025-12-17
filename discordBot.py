@@ -7,6 +7,8 @@ from discord.ext import tasks
 from dotenv import load_dotenv
 from TimetableManager import TimetableManager
 from datetime import datetime
+import asyncio
+import io
 import logging # take care of logging later i guess
 
 load_dotenv()
@@ -347,5 +349,39 @@ async def updateCourses():
         print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
     print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
 
+
+    # THIS STUFF NEEDS TO GET FIXED LATER LOWK ALL JUST QUICK CHATGPT FIXES
+    async def restart_update_loop(ctx):
+        global PAUSED
+
+        # Optional: unpause on restart (you can remove this if you want restart to keep pause state)
+        # PAUSED = False
+        await ctx.send("restarting update loop...")
+
+        if updateCourses.is_running():
+            updateCourses.cancel()
+            await ctx.send("update loop stopped")
+            print("loop stopped")
+            # let the cancellation propagate
+            await asyncio.sleep(0.1)
+
+        # (Re)start if not already running
+        if not updateCourses.is_running():
+            updateCourses.start()
+            print("loop resumed")
+            await ctx.send("update loop resumed")
+
+
+    @bot.command(name='restartloop', help='Stops and restarts the refresh loop (admin only)')
+    async def restartloop(ctx):
+        if ctx.author.id != ADMIN_USER_ID:
+            await ctx.send("nope")
+            return
+        
+        print("loop restart requestied")
+        await restart_update_loop(ctx=ctx)
+        await ctx.send("refresh loop restarted")
+
+    
 
 bot.run(TOKEN)
