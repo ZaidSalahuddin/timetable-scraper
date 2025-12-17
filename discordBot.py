@@ -9,6 +9,7 @@ from TimetableManager import TimetableManager
 from datetime import datetime
 import asyncio
 import io
+import json
 import logging # take care of logging later i guess
 
 load_dotenv()
@@ -19,6 +20,7 @@ MAIN_CHANNEL_ID = int(os.getenv("MAIN_CHANNEL_ID"))
 
 REFRESH_RATE = 60
 PAUSED = False
+LAST_LOOP_TIME = 0
 
 # the bot intents
 intents = discord.Intents.default()
@@ -173,7 +175,57 @@ async def track(ctx, crn):
     print(f"Course found, adding user to course")
     print(course)
     user.addCourse(course)
-    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")    
+    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")
+
+"""
+adds a class to be tracked by a user
+"""
+@bot.command(name='tracku', help='Track a class with the crn (please track <crn>)')
+async def track(ctx, crn, userid):
+    if ctx.author.id != ADMIN_USER_ID:
+        await ctx.send("nope")
+        return
+    
+    print(f"recieved track request from admin for {userid}, validating crn ({crn})")
+    # validate the crn
+    if len(crn) != 5 or not crn.isdigit():
+        print(f"invalid crn")
+        await ctx.send(f'"{crn}" is not a valid crn man')
+        return
+    
+    id = userid
+    print(f"crn {crn} validated, searching for user {id}")
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then create a new user to fit and then get that user
+        tt.newUser(username=ctx.author.name, id=id)
+        user = tt.containsUser(id)
+        print(f"User doesnt exist, creating new user {id}")
+
+    # check if the course exists 
+    print(f"Searching for course in watchlist")
+    course = tt.containsCourse(crn)
+    if not course:
+        print(f"Course doesnt exist in watchlist, scraping for course")
+        # if it dont exits call up the scraper to create that course object
+        # repeat this like multiple times becasue sometimes it fails for somereason
+        for i in range(5):
+            course = await tt.addCourse(crn)
+            # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
+            if not course.crn:
+                if i <= 3:
+                    print(f"failed to find course on attempt {i}, trying again")
+                    continue
+                await ctx.send(f"failed to find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either there is an issue with the timetable, or it doesnt exist. if {crn} is valid, try running the command again a couple times")
+                return 
+            else:
+                break
+    # now that we have the course, add the course to the user
+    print(f"Course found, adding user to course")
+    print(course)
+    user.addCourse(course)
+    await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")   
 
 """
 removes a class from a users watchlist
@@ -200,6 +252,36 @@ async def remove(ctx, crn):
     
     # message the user that the course was sucessfully removed
     await ctx.send(f"<@{id}> sucessfully stopped tracking {course.course}, {course.title} (crn: {course.crn})")
+
+"""
+removes a class from a users watchlist
+"""
+@bot.command(name='removeu', help='Stop tracking a class (please remove <crn>)')
+async def remove(ctx, crn, userid):
+    if ctx.author.id != ADMIN_USER_ID:
+        await ctx.send("nope")
+        return
+    
+    id = userid
+    if len(crn) > 5 or len(crn) < 5 or not crn.isdigit():
+        print(f"invalid crn")
+        await ctx.send(f'"{crn}" is not a valid crn man')
+        return
+    
+    # check if the user exists in the manager
+    user = tt.containsUser(id)
+    if not user:
+        # if it doesnt then tell them that
+        await ctx.send(f"user {id} isnt tracking any coruses")
+        return
+    
+    course = user.removeCourse(crn)
+    if not course:
+        await ctx.send(f"user {id} wasnt tracking that course in the first place")
+        return
+    
+    # message the user that the course was sucessfully removed
+    await ctx.send(f"<@{id}> sucessfully stopped tracking {course.course}, {course.title} (crn: {course.crn})")
     
 """
 list all the classes a person is tracking
@@ -222,7 +304,7 @@ async def list(ctx):
 """
 similar to the list function, but helps track other users
 """
-@bot.command(name='listuser', help='List all the classes a user is tracking (please listuser <userid>)')
+@bot.command(name='listu', help='List all the classes a user is tracking (please listuser <userid>)')
 async def listuser(ctx, userid):
     # check if the user exists in the manager
     user = tt.containsUser(userid)
@@ -307,6 +389,7 @@ async def refresh(ctx, refreshRate):
 @tasks.loop(seconds=REFRESH_RATE)
 async def updateCourses():
     global PAUSED
+    global LAST_LOOP_TIME
     start = datetime.now()
     if PAUSED:
         print(f"Bot status paused at {start}; no operation running")
@@ -344,44 +427,70 @@ async def updateCourses():
     end = datetime.now()
     change = end - start
     totalRuntime = end - runtimeStart
+    LAST_LOOP_TIME = end
     
     if len(tt.watchlist) != 0:
         print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
     print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
 
 
-    # THIS STUFF NEEDS TO GET FIXED LATER LOWK ALL JUST QUICK CHATGPT FIXES
-    async def restart_update_loop(ctx):
-        global PAUSED
+# THIS STUFF NEEDS TO GET FIXED LATER LOWK ALL JUST QUICK CHATGPT FIXES
+async def restart_update_loop(ctx):
+    global PAUSED
 
-        # Optional: unpause on restart (you can remove this if you want restart to keep pause state)
-        # PAUSED = False
-        await ctx.send("restarting update loop...")
+    # Optional: unpause on restart (you can remove this if you want restart to keep pause state)
+    # PAUSED = False
+    await ctx.send("restarting update loop...")
 
-        if updateCourses.is_running():
-            updateCourses.cancel()
-            await ctx.send("update loop stopped")
-            print("loop stopped")
-            # let the cancellation propagate
-            await asyncio.sleep(0.1)
+    if updateCourses.is_running():
+        updateCourses.cancel()
+        await ctx.send("update loop stopped")
+        print("loop stopped")
+        # let the cancellation propagate
+        await asyncio.sleep(0.1)
 
-        # (Re)start if not already running
-        if not updateCourses.is_running():
-            updateCourses.start()
-            print("loop resumed")
-            await ctx.send("update loop resumed")
+    # (Re)start if not already running
+    if not updateCourses.is_running():
+        updateCourses.start()
+        print("loop resumed")
+        await ctx.send("update loop resumed")
 
+"""
+restart the looop for testing stuff
+"""
+@bot.command(name='restartloop', help='Stops and restarts the refresh loop (admin only)')
+async def restart_loop(ctx):
+    if ctx.author.id != ADMIN_USER_ID:
+        await ctx.send("nope")
+        return
+    
+    print("loop restart requestied")
+    await restart_update_loop(ctx=ctx)
+    await ctx.send("refresh loop restarted")
 
-    @bot.command(name='restartloop', help='Stops and restarts the refresh loop (admin only)')
-    async def restartloop(ctx):
-        if ctx.author.id != ADMIN_USER_ID:
-            await ctx.send("nope")
-            return
-        
-        print("loop restart requestied")
-        await restart_update_loop(ctx=ctx)
-        await ctx.send("refresh loop restarted")
+"""
+dumps all current bot data
+"""
+@bot.command(name='dump', help='dumps all bot data')
+async def restart_loop(ctx):
+    if ctx.author.id != ADMIN_USER_ID:
+        await ctx.send("nope")
+        return
+    
+    print("data dump requested")
+    data= tt.dumpData()
+    payload = json.dumps(data, indent=2)
+    
+    # Inline if small enough
+    if len(payload) < 1800:
+        await ctx.send(f"```json\n{payload}\n```")
+        return
 
+    # Otherwise send as file
+    buf = io.BytesIO(payload.encode("utf-8"))
+    
+    await ctx.send(f"bot is paused: {PAUSED}")
+    await ctx.send(content=f"Data dump requested — users: {len(data['users'])}, courses: {len(data['courses'])}",file=discord.File(fp=buf, filename="timetableData.json"))
     
 
 bot.run(TOKEN)
