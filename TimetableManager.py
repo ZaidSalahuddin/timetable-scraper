@@ -4,8 +4,9 @@ from course import Course
 import json
 
 class TimetableManager:
-    TERM_YEAR = "202601" # change this as needed
-    TERM_YEAR_NAME = "Spring 2026" # change this as needed too
+    s = Scraper()
+    TERM_YEAR = s._default_term_year() # change this as needed
+    TERM_YEAR_NAME = "Fall 2026" # change this as needed too # TODO make this automatic
     
     def __init__(self):
         self.scraper = Scraper()
