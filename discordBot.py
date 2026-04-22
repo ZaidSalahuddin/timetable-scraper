@@ -163,7 +163,7 @@ async def track(ctx, crn):
         for i in range(5):
             course = await tt.addCourse(crn)
             # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
-            if not course.crn:
+            if course is None or not course.crn:
                 if i <= 3:
                     print(f"failed to find course on attempt {i}, trying again")
                     continue
