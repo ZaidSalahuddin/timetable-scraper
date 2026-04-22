@@ -1,4 +1,5 @@
 import os
+import asyncio
 from dotenv import load_dotenv
 from datetime import datetime
 from bs4 import BeautifulSoup
@@ -6,9 +7,15 @@ from playwright.async_api import async_playwright
 from course import Course
 
 class Scraper:
-    def __init__(self):
+    def __init__(self, headless=True, slow_mo=50):
         self.page = None
         self.browser = None
+        self.context = None
+        self.playwright = None
+        self.headless = headless
+        self.slow_mo = slow_mo
+        self.isLoggedIn = False # flag for if the browser has been logged into or not
+        self.lock = asyncio.Lock()
     
     # TIMETABLE NAVIGATION FUNCTIONS
     
@@ -18,36 +25,19 @@ class Scraper:
     Finds and creates a course with the given crn number, assumed to be valid
     """
     async def findCourse(self, crn):
-        async with async_playwright() as p:
-            # bottom lines have been replaced by a function and a loop?
-            #browser = await p.chromium.launch(headless=True, slow_mo=50)
-            #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
-            #self.page = await context.new_page()
-            #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
-            counter = 0
-            while(counter < 3):
-                await self.setUpBrowser(counter, p)
-                print("preparing to resolve login")
-                try:
-                    await self.resolveLogin() # make sure we are on the timetable
-                    break # we are done
-                except InvalidCookies as e:
-                    if (counter < 2):
-                        print(f"login failed on attempt {counter}")
-                        counter += 1
-                    else:
-                        await self.browser.close()
-                    raise
+        async with self.lock:
+            await self.loginToBrowser()
             
             # finds the course details
-            await self.submitClassForm(crn, "202601") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
-            data = await self.extractClassInfo()
+            data = await self.submitClassForm(crn, "202609") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
             # get the class info from said page, then idk
             
             # if no class was found then damn
 
             #if data["crn"] == None:
             #    return None
+            if data == None or data[0] == None:
+                return None
             print("HEEEEEEEEEEEERRRRRE IS THE DAATAAAA_________________________________")
             print(data)
             newCourse = Course(*data)
@@ -60,68 +50,102 @@ class Scraper:
             
             # await page.screenshot(path="test.png")
             
-            await self.browser.close()
+            # await self.browser.close()
             
             return newCourse
     
     """
     Runs the scraper on the given list of Courses, as well as updating the seats left in those courses
     """
-    async def runScraper(self, courseList, termyear="202601"):
-        async with async_playwright() as p:
+    async def runScraper(self, courseList, termyear="202609"):
+        async with self.lock:
             
-            # bottom lines have been replaced by a function and a loop?
-            #browser = await p.chromium.launch(headless=True, slow_mo=50)
-            #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
-            #self.page = await context.new_page()
-            #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
-            counter = 0
-            while(counter < 3):
-                await self.setUpBrowser(counter, p)
-                print("preparing to resolve login")
-                try:
-                    await self.resolveLogin() # make sure we are on the timetable
-                    break # we are done
-                except InvalidCookies as e:
-                    if (counter < 2):
-                        print(f"login failed on attempt {counter}")
-                        counter += 1
-                    else:
-                        await self.browser.close()
-                        raise
+            await self.loginToBrowser()
             
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
-                await self.submitClassForm(course.crn, termyear)
-                data = await self.extractClassInfo()
-                if data[0] == None: # this might not be needed but in the off chance like something doesnt work out
+                data = await self.submitClassForm(course.crn, termyear)
+                if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
                 course.updateSeats(int(data[6]))
                 # get the class info from said page, then idk
             
             # await page.screenshot(path="test.png")
             
-            await self.browser.close()
-
+            # await self.browser.close()
+            
+    """
+    Function that logs into the browser
+    """
+    async def loginToBrowser(self):
+        # check if the browser is alreaddy logged into/ needs logging in
+        print("login check started")
+        if self.isLoggedIn == True:
+            browser_ready = self.browser is not None and self.browser.is_connected()
+            page_ready = self.page is not None and not self.page.is_closed()
+            if browser_ready and page_ready:
+                timetable_header = await self.page.locator("h1, h2").filter(
+                    has_text="Virginia Tech Timetable of Classes"
+                ).count()
+                if timetable_header:
+                    print("login flag true, returning")
+                    return
+            else:
+                await self.quit_browser()
+            self.isLoggedIn = False
+        # bottom lines have been replaced by a function and a loop?
+        #browser = await p.chromium.launch(headless=True, slow_mo=50)
+        #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
+        #self.page = await context.new_page()
+        #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
+        print("not logged in, started login process")
+        counter = 0
+        while(counter < 2):
+            await self.setUpBrowser(counter)
+            print("preparing to resolve login")
+            try:
+                await self.resolveLogin() # make sure we are on the timetable
+                self.isLoggedIn = True
+                break # we are done
+            except InvalidCookies as e:
+                await self.quit_browser()
+                if (counter < 1):
+                    print(f"login failed on attempt {counter}")
+                    counter += 1
+                else:
+                    # await self.browser.close()
+                    raise
+    
     """
     another helper function to help make remote refreshing of cookies possible
     login state: 0 for normal local file path, 1 for backup onedrive path, 2 for pass
     p: just the playwright object, it kinda needs this i think i forgot 
     """
-    async def setUpBrowser(self, loginState, p):
+    async def setUpBrowser(self, loginState):
         print("setting up browser")
         if (loginState >= 2):
             print("tried both main and backup, both invalid need refresh")
             return
+        
+        # if the browser instance already exists, just use that one
+        browser_ready = self.browser is not None and self.browser.is_connected()
+        page_ready = self.page is not None and not self.page.is_closed()
+        if (browser_ready and page_ready):
+            return
+        if (self.browser is not None):
+            await self.quit_browser()
         
         print(f"using loginstate {loginState}")
         loginPath = os.getenv("LOGIN_STATE")
         if (loginState == 1):
             loginPath = os.getenv("BACKUP_LOGIN_STATE")
         
-        self.browser = await p.chromium.launch(headless=True, slow_mo=50)
-        context = await self.browser.new_context(storage_state=loginPath) # load up the logged in state
-        self.page = await context.new_page()
+        if self.playwright is None:
+            self.playwright = await async_playwright().start()
+        
+        self.browser = await self.playwright.chromium.launch(headless=self.headless, slow_mo=self.slow_mo)
+        self.context = await self.browser.new_context(storage_state=loginPath) # load up the logged in state
+        self.page = await self.context.new_page()
         await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
         return
 
@@ -160,6 +184,7 @@ class Scraper:
     small helper function to check the headers for text
     """
     async def headerContains(self, target):
+        tryCounter = 0
         try:
             for tag in ["h1", "h2"]:
                 headers = await self.page.query_selector_all(tag)
@@ -169,6 +194,9 @@ class Scraper:
                         return True
         except Exception as e:        
             print(f"headerContains skipped due to Exception")    
+            tryCounter += 1
+            if tryCounter > 250:
+                await self.restart_browser()
         return False
 
     """
@@ -241,17 +269,45 @@ class Scraper:
                 values[6] = "0"
             #print(course_info)
             return tuple(values)
+        
+    """
+    Function that basically just quits the browser, when possible
+    """
+    async def quit_browser(self):
+        if self.page is not None and not self.page.is_closed():
+            await self.page.close()
+        
+        if self.context is not None:
+            await self.context.close()
+        
+        if self.browser is not None and self.browser.is_connected():
+            await self.browser.close()
+        
+        self.page = None
+        self.context = None
+        self.browser = None
+        self.isLoggedIn = False
+        
+    """
+    Function that quits then reopens the browser
+    """
+    async def restart_browser(self):
+        await self.quit_browser()
+        await self.loginToBrowser()
+    
      
     """
     Function for default term year
     (shamlessly stolen from https://github.com/kevincianfarini/pyvt)
     """
     def _default_term_year(self):
-        term_months = [1, 6, 7, 9]  # Spring, Summer I, Summer II, Fall
-        current_year = datetime.today().year
-        current_month = datetime.today().month
-        term_month = max(key for key in term_months if key <= current_month)
-        return '%d%s' % (current_year, str(term_month).zfill(2))
+        return "202609" # TODO quick fix but it ensures we get the proper term year
+        # term_months = [1, 6, 7, 9]  # Spring, Summer I, Summer II, Fall
+        # current_year = datetime.today().year
+        # current_month = datetime.today().month
+        # term_month = max(key for key in term_months if key <= current_month)
+        # return '%d%s' % (current_year, str(term_month).zfill(2))
+    
     
 
 class InvalidCookies(Exception):
