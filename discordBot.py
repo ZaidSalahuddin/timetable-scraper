@@ -49,6 +49,7 @@ async def shutdown(ctx):
         await ctx.send("nope")
         return
     tt.saveData()
+    tt.s.quit_browser()
     channel = bot.get_channel(MAIN_CHANNEL_ID) 
     await channel.send("dispenser down")
     await bot.close()
