@@ -391,48 +391,51 @@ async def refresh(ctx, refreshRate):
 async def updateCourses():
     global PAUSED
     global LAST_LOOP_TIME
-    start = datetime.now()
-    if PAUSED:
-        print(f"Bot status paused at {start}; no operation running")
-        return
-    
-    print(f"{REFRESH_RATE} seconds passed, running refresh sequence at {start}")
-    channel = bot.get_channel(MAIN_CHANNEL_ID)
-    # TODO add a thing to catch a timeout error
     try:
-        notifyList = await tt.refreshData()
-    except InvalidCookies as e:
-        print("invalid cookies error")
-        await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
-        await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
-        PAUSED = True
-        return
+        start = datetime.now()
+        if PAUSED:
+            print(f"Bot status paused at {start}; no operation running")
+            return
+        
+        print(f"{REFRESH_RATE} seconds passed, running refresh sequence at {start}")
+        channel = bot.get_channel(MAIN_CHANNEL_ID)
+        # TODO add a thing to catch a timeout error
+        try:
+            notifyList = await tt.refreshData()
+        except InvalidCookies as e:
+            print("invalid cookies error")
+            await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
+            await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
+            PAUSED = True
+            return
 
-    end_refreshdata = datetime.now() - start
+        end_refreshdata = datetime.now() - start
 
-    print(notifyList)
-    if notifyList:
-        print("Notify list exists, continue with notifying")
-        # notify all of the users
-        for id, notifChannel, notifDM, course, title, crn in notifyList:
-            if notifChannel:
-                await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
-            if notifDM:
-                try:
-                    user = await bot.fetch_user(id)
-                    await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
-                except:
-                    print("Could not send DM, probably got DMs off")
-    else:
-        print("Notify list does not exist")
-    end = datetime.now()
-    change = end - start
-    totalRuntime = end - runtimeStart
-    LAST_LOOP_TIME = end
-    
-    if len(tt.watchlist) != 0:
-        print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
-    print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
+        print(notifyList)
+        if notifyList:
+            print("Notify list exists, continue with notifying")
+            # notify all of the users
+            for id, notifChannel, notifDM, course, title, crn in notifyList:
+                if notifChannel:
+                    await channel.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+                if notifDM:
+                    try:
+                        user = await bot.fetch_user(id)
+                        await user.send(f"yo <@{id}>, a spot has opened in {course}, {title} (crn {crn})!")
+                    except:
+                        print("Could not send DM, probably got DMs off")
+        else:
+            print("Notify list does not exist")
+        end = datetime.now()
+        change = end - start
+        totalRuntime = end - runtimeStart
+        LAST_LOOP_TIME = end
+        
+        if len(tt.watchlist) != 0:
+            print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
+        print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
+    except Exception as e:
+        print("update courses crashes, fix later", e)
 
 
 # THIS STUFF NEEDS TO GET FIXED LATER LOWK ALL JUST QUICK CHATGPT FIXES
