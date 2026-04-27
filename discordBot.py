@@ -182,7 +182,7 @@ async def track(ctx, crn):
 adds a class to be tracked by a user
 """
 @bot.command(name='tracku', help='Track a class with the crn (please track <crn>)')
-async def track(ctx, crn, userid):
+async def tracku(ctx, crn, userid):
     if ctx.author.id != ADMIN_USER_ID:
         await ctx.send("nope")
         return
@@ -198,9 +198,9 @@ async def track(ctx, crn, userid):
     print(f"crn {crn} validated, searching for user {id}")
     # check if the user exists in the manager
     user = tt.containsUser(id)
-    if not user:
+    if user is None or not user:
         # if it doesnt then create a new user to fit and then get that user
-        tt.newUser(username=ctx.author.name, id=id)
+        tt.newUser(username=bot.get_user(id), id=id)
         user = tt.containsUser(id)
         print(f"User doesnt exist, creating new user {id}")
 
