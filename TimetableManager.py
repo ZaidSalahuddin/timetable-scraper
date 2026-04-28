@@ -184,15 +184,6 @@ class TimetableManager:
             json.dump(data, f, indent=4)
             
     """
-    turn off the webbrowser temporarily, maybe to refresh cookies?
-    ACTUALLY MIGHT NOT BE NEEDED
-    """
-    def shutOff(self):
-        self.saveData()
-        self.scraper.quit_browser()
-    
-            
-    """
     reads the previously saved data, and creates users/timetables based on that
     """
     def readData(self):
@@ -223,3 +214,17 @@ class TimetableManager:
                 self.users.append(user)
         except:
             print("no save file found")
+            
+    """
+    returns a data dump, basically just return how the json would look like
+    """
+    def dataDum(self):
+        print("\n retriving timetable data for dump...")
+        # save the users data
+        userData = [user.toDict() for user in self.users]
+        # save the course data
+        courseData = [course.toDict() for course in self.watchlist]
+        data = {"users" : userData,
+                "courses" : courseData}
+        
+        return data

@@ -484,7 +484,7 @@ async def dump(ctx):
         return
     
     print("data dump requested")
-    data= tt.dumpData()
+    data = tt.dumpData()
     payload = json.dumps(data, indent=2)
     
     # Inline if small enough
