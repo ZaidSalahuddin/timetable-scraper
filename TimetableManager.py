@@ -32,6 +32,7 @@ class TimetableManager:
         try:
             await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
         except InvalidCookies as e:
+            print("issue running scraper, no data collected")
             raise
 
         # TODO now parse thru the watchlist, and find out what classes info has changed
