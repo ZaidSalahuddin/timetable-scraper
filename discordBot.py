@@ -49,7 +49,7 @@ async def shutdown(ctx):
         await ctx.send("nope")
         return
     tt.saveData()
-    tt.s.quit_browser()
+    tt.scraper.quit_browser()
     channel = bot.get_channel(MAIN_CHANNEL_ID) 
     await channel.send("dispenser down")
     await bot.close()
@@ -65,6 +65,7 @@ async def pause(ctx):
         await ctx.send("nope")
         return
     print("Dispenser paused")
+    tt.scraper.quit_browser()
     PAUSED = True
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     await channel.send("dispenser paused")
@@ -445,7 +446,7 @@ async def restart_update_loop(ctx):
     # Optional: unpause on restart (you can remove this if you want restart to keep pause state)
     # PAUSED = False
     await ctx.send("restarting update loop...")
-
+    
     if updateCourses.is_running():
         updateCourses.cancel()
         await ctx.send("update loop stopped")
@@ -469,6 +470,7 @@ async def restart_loop(ctx):
         return
     
     print("loop restart requestied")
+    tt.scraper.quit_browser()
     await restart_update_loop(ctx=ctx)
     await ctx.send("refresh loop restarted")
 
@@ -476,7 +478,7 @@ async def restart_loop(ctx):
 dumps all current bot data
 """
 @bot.command(name='dump', help='dumps all bot data')
-async def restart_loop(ctx):
+async def dump(ctx):
     if ctx.author.id != ADMIN_USER_ID:
         await ctx.send("nope")
         return

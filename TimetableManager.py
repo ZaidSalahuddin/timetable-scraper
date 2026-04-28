@@ -184,6 +184,15 @@ class TimetableManager:
             json.dump(data, f, indent=4)
             
     """
+    turn off the webbrowser temporarily, maybe to refresh cookies?
+    ACTUALLY MIGHT NOT BE NEEDED
+    """
+    def shutOff(self):
+        self.saveData()
+        self.scraper.quit_browser()
+    
+            
+    """
     reads the previously saved data, and creates users/timetables based on that
     """
     def readData(self):
