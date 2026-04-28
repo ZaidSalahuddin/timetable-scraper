@@ -218,7 +218,7 @@ class TimetableManager:
     """
     returns a data dump, basically just return how the json would look like
     """
-    def dataDum(self):
+    def dumpData(self):
         print("\n retriving timetable data for dump...")
         # save the users data
         userData = [user.toDict() for user in self.users]
