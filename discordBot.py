@@ -395,7 +395,7 @@ async def updateCourses():
     try:
         start = datetime.now()
         if PAUSED:
-            print(f"Bot status paused at {start}; no operation running")
+            print(f"Bot status paused at {start}; no-op")
             return
         
         print(f"{REFRESH_RATE} seconds passed, running refresh sequence at {start}")

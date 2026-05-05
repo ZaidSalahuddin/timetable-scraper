@@ -16,6 +16,8 @@ class Scraper:
         self.slow_mo = slow_mo
         self.isLoggedIn = False # flag for if the browser has been logged into or not
         self.lock = asyncio.Lock()
+        self.dataFetchFailCount = 0 # how many times the program failed to get data
+        self.didDataFail = False # if data was not gotten this cycle
     
     # TIMETABLE NAVIGATION FUNCTIONS
     
@@ -26,7 +28,10 @@ class Scraper:
     """
     async def findCourse(self, crn):
         async with self.lock:
-            await self.loginToBrowser()
+            try:
+                await self.loginToBrowser()
+            except InvalidCookies as e:
+                raise
             
             # finds the course details
             data = await self.submitClassForm(crn, "202609") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
@@ -60,8 +65,11 @@ class Scraper:
     async def runScraper(self, courseList, termyear="202609"):
         async with self.lock:
             
-            await self.loginToBrowser()
-            
+            try:
+                await self.loginToBrowser()
+            except InvalidCookies as e:
+                raise
+                
             # for loop that loops thru the list of classes that need to be updated
             for course in courseList:
                 data = await self.submitClassForm(course.crn, termyear)
@@ -70,6 +78,12 @@ class Scraper:
                 course.updateSeats(int(data[6]))
                 # get the class info from said page, then idk
             
+            # if the data didnt get retrieved like, at least three times in a row, reset broswer
+            if (self.didDataFail):
+                self.dataFetchFailCount += 1
+            if (self.dataFetchFailCount >= 3):
+                await self.quit_browser
+                
             # await page.screenshot(path="test.png")
             
             # await self.browser.close()
@@ -88,9 +102,10 @@ class Scraper:
                     has_text="Virginia Tech Timetable of Classes"
                 ).count()
                 if timetable_header:
-                    print("login flag true, returning")
+                    print("still logged into browser")
                     return
             else:
+                print("---- login check failed, need to log in again ----")
                 await self.quit_browser()
             self.isLoggedIn = False
         # bottom lines have been replaced by a function and a loop?
@@ -98,11 +113,10 @@ class Scraper:
         #context = await browser.new_context(storage_state=os.getenv("LOGIN_STATE")) # load up the logged in state
         #self.page = await context.new_page()
         #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
-        print("not logged in, started login process")
         counter = 0
         while(counter < 2):
             await self.setUpBrowser(counter)
-            print("preparing to resolve login")
+            print("preparing to go to the timetable page...")
             try:
                 await self.resolveLogin() # make sure we are on the timetable
                 self.isLoggedIn = True
@@ -114,6 +128,7 @@ class Scraper:
                     counter += 1
                 else:
                     # await self.browser.close()
+                    print("failed to get to timetable, probably invalid cookies, raising error")
                     raise
     
     """
@@ -257,6 +272,7 @@ class Scraper:
             cells = data_row.find_all('td')
             values = [cell.get_text(strip=True) for cell in cells]
         except:
+            # TODO add a fail counter here, that counts if things fail often enough, restart the browser
             headers = ['CRN', 'Course', 'Title', 'Schedule Type', 'Modality', 'Cr Hrs', 'Seats', 'Capacity', 'Instructor', 'Days', 'Begin', 'End', 'Location', 'Exam (Click on Exam Code)']
             values = [None] * 10
         finally:
