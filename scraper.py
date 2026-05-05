@@ -71,6 +71,8 @@ class Scraper:
                 raise
                 
             # for loop that loops thru the list of classes that need to be updated
+            numberOfUnreasonable = 0 # TODO trying to do something that fixes the unreasonable seats??
+            # i dont know why this keeps happening
             for course in courseList:
                 data = await self.submitClassForm(course.crn, termyear)
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
@@ -173,13 +175,13 @@ class Scraper:
         while not await self.headerContains("Virginia Tech Timetable of Classes"):
             if await self.headerContains("User Logout"): # checks if it is on the logout screen
                 # wait for anchor to exist, then hit it
-                await self.page.wait_for_selector('text=Return to Login', timeout=5000) 
+                await self.page.wait_for_selector('text=Return to Login', timeout=90000) 
                 await self.page.click('text=Return to Login')
                 await self.page.wait_for_load_state("load")
                 # check if we are on the hokie spa main page
             elif await self.headerContains("Virginia Tech Information System"):
                 # wait for anchor to exist, then hit the timetable button
-                await self.page.wait_for_selector('text=Timetable of Classes', timeout=5000)
+                await self.page.wait_for_selector('text=Timetable of Classes', timeout=90000)
                 await self.page.click('text=Timetable of Classes')
             elif await self.headerContains("Login to Virginia Tech"):
                 # wait for anchor to exist, then hit the timetable button
