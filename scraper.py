@@ -7,6 +7,9 @@ from playwright.async_api import async_playwright
 from course import Course
 
 class Scraper:
+    # im finding that running it in not headless mode works better?? i am also confused
+    # it basically avoids the issue where it updates from 0 to 150 seats
+    # unless there is a proper fix, wehn acrually running, going in not headless is prolly the move
     def __init__(self, headless=True, slow_mo=50):
         self.page = None
         self.browser = None

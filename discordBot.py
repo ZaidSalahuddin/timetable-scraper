@@ -73,7 +73,7 @@ async def pause(ctx):
 """
 resumes bot refresh operation
 """
-@bot.command(name='resume', help='pauses bot refresh operation')
+@bot.command(name='resume', help='resumes bot refresh operation')
 async def resume(ctx):
     global PAUSED
     if ctx.author.id != ADMIN_USER_ID: 
