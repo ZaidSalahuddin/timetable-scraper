@@ -19,8 +19,7 @@ class Scraper:
         self.slow_mo = slow_mo
         self.isLoggedIn = False # flag for if the browser has been logged into or not
         self.lock = asyncio.Lock()
-        self.dataFetchFailCount = 0 # how many times the program failed to get data
-        self.didDataFail = False # if data was not gotten this cycle
+        self.dataFetchFailCount = 0 # how many times the program failed to get data, ie unreasonable
     
     # TIMETABLE NAVIGATION FUNCTIONS
     
@@ -76,15 +75,16 @@ class Scraper:
             # for loop that loops thru the list of classes that need to be updated
             numberOfUnreasonable = 0 # TODO trying to do something that fixes the unreasonable seats??
             # i dont know why this keeps happening
+            didMisreadHappen = 0
             for course in courseList:
                 data = await self.submitClassForm(course.crn, termyear)
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
-                course.updateSeats(int(data[6]))
+                didMisreadHappen += course.updateSeats(int(data[6]))
                 # get the class info from said page, then idk
-            
-            # if the data didnt get retrieved like, at least three times in a row, reset broswer
-            if (self.didDataFail):
+
+            # if the data did get misread, check and increment it
+            if (didMisreadHappen > 0):
                 self.dataFetchFailCount += 1
             if (self.dataFetchFailCount >= 3):
                 await self.quit_browser

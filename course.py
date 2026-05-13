@@ -48,7 +48,7 @@ class Course:
             new_seats = int(updatedSeats)
         except (TypeError, ValueError):
             print(f"Invalid updatedSeats '{updatedSeats}' for {self.crn}, skipping update")
-            return
+            return 1
         
         # should use the webscraper to get data on the status of the class
         if new_seats > 0 and int(self.seatsLeft) <= 0:
@@ -59,11 +59,12 @@ class Course:
             # might cause problems but should prolly still be fine overall
             if int(self.capacity) <= new_seats:
                 print("UNREASONABLE, cancelling the spot opened thing")
-                return 
+                return 1
             
             print("REASONABLE, spot opend is now true")
             self.spotOpened = True
         self.seatsLeft = updatedSeats
+        return 0
         
     """
     converts the thing into a dictionary 
