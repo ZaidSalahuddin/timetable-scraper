@@ -437,6 +437,9 @@ async def updateCourses():
         print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
     except Exception as e:
         print("update courses crashes, fix later", e)
+        await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
+        PAUSED = True
+        return
 
 
 # THIS STUFF NEEDS TO GET FIXED LATER LOWK ALL JUST QUICK CHATGPT FIXES
