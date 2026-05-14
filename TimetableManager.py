@@ -31,6 +31,7 @@ class TimetableManager:
         self.cleanUpData() # clean up information before running scraper
         try:
             await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
+            print("scraper run sucess")
         except InvalidCookies as e:
             print("issue running scraper, no data collected")
             raise

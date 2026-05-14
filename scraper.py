@@ -73,7 +73,6 @@ class Scraper:
                 raise
                 
             # for loop that loops thru the list of classes that need to be updated
-            numberOfUnreasonable = 0 # TODO trying to do something that fixes the unreasonable seats??
             # i dont know why this keeps happening
             didMisreadHappen = 0
             for course in courseList:
@@ -82,12 +81,13 @@ class Scraper:
                     continue
                 didMisreadHappen += course.updateSeats(int(data[6]))
                 # get the class info from said page, then idk
-
+            print(f"numer of unreasonables: {didMisreadHappen}")
             # if the data did get misread, check and increment it
             if (didMisreadHappen > 0):
                 self.dataFetchFailCount += 1
             if (self.dataFetchFailCount >= 3):
-                await self.quit_browser
+                print("too many misreads, restarting browser")
+                await self.restart_browser
                 
             # await page.screenshot(path="test.png")
             
