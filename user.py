@@ -1,11 +1,11 @@
 from dataclasses import dataclass, field
-
+from course import Course
 
 @dataclass
 class User:
     username: str
     id: int
-    watchlist: [] = field(default_factory=list) # should be a list of Course Objects
+    watchlist: [] = field(default_factory=list) # should be a list of tuples, with Course Objects then trhesholds
     notifChannel: bool = True
     notifDM: bool = False
     
@@ -14,10 +14,11 @@ class User:
             return self.id == target.id
         return False
     
-    def addCourse(self, target):
+    def addCourse(self, target, threshold):
         if target not in self.watchlist:
             # add it to the list
-            self.watchlist.append(target)
+            listItem = (target, threshold) # create the tuple to add to the list
+            self.watchlist.append(listItem)
     
     """
     remove course using the target crn
@@ -38,3 +39,9 @@ class User:
                 "watchlist": [course.crn for course in self.watchlist],
                 "notifChannel":self.notifChannel,
                 "notifDM": self.notifDM}
+        
+
+@dataclass
+class watchlistItem:
+    course: Course
+    
