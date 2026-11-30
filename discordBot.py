@@ -26,7 +26,7 @@ LAST_LOOP_TIME = 0
 intents = discord.Intents.default()
 intents.message_content = True 
 
-bot = commands.Bot(intents=intents, command_prefix='please ') # because we are polite around here type shit
+bot = commands.Bot(intents=intents, command_prefix='please ', help_command=None) # because we are polite around here type shit
 tt = TimetableManager() # tt
 
 runtimeStart = datetime.now()
@@ -39,6 +39,16 @@ async def on_ready():
     await channel.send("dispenser goin up")
     tt.readData()
     updateCourses.start()
+    
+@bot.command(name="help", help = "default help message")
+async def help_command(ctx):
+    await ctx.send(
+        "**Available Commands**\n"
+        "please track <CRN> - Track a course\n"
+        "please remove <CRN> - Stop tracking\n"
+        "please list - Show tracked courses\n"
+        "please helpmore - show a more verbose help menu"
+    )
 
 """
 this also for funzies ish, just to notify when the bot is up/down
