@@ -6,7 +6,7 @@ import json
 class TimetableManager:
     s = Scraper()
     TERM_YEAR = s._default_term_year() # change this as needed
-    TERM_YEAR_NAME = "Fall 2026" # change this as needed too # TODO make this automatic
+    TERM_YEAR_NAME = "Spring 2027" # change this as needed too # TODO make this automatic
     
     def __init__(self):
         self.scraper = Scraper()
