@@ -1,3 +1,6 @@
+# TODO implement helpmore
+# TODO implement pasting in the login key
+# TODO try to make the key refresh automatic, or as laptopless as possible
 import os
 
 from scraper import InvalidCookies
@@ -11,7 +14,6 @@ import asyncio
 import io
 import json
 import logging # take care of logging later i guess
-
 load_dotenv()
 
 TOKEN = os.getenv('DISCORD_TOKEN')
@@ -37,7 +39,7 @@ async def on_ready():
     
     channel = bot.get_channel(MAIN_CHANNEL_ID)
     await channel.send("dispenser goin up")
-    tt.readData()
+    tt.read_data()
     updateCourses.start()
     
 @bot.command(name="help", help = "default help message")
@@ -58,7 +60,7 @@ async def shutdown(ctx):
     if ctx.author.id != ADMIN_USER_ID: 
         await ctx.send("nope")
         return
-    tt.saveData()
+    tt.save_data()
     tt.scraper.quit_browser()
     channel = bot.get_channel(MAIN_CHANNEL_ID) 
     await channel.send("dispenser down")
@@ -158,22 +160,22 @@ async def track(ctx, crn):
     id = ctx.author.id
     print(f"crn {crn} validated, searching for user {id}")
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     if not user:
         # if it doesnt then create a new user to fit and then get that user
-        tt.newUser(username=ctx.author.name, id=id)
-        user = tt.containsUser(id)
+        tt.new_user(username=ctx.author.name, id=id)
+        user = tt.contains_user(id)
         print(f"User doesnt exist, creating new user {id}")
 
     # check if the course exists 
     print(f"Searching for course in watchlist")
-    course = tt.containsCourse(crn)
+    course = tt.contains_course(crn)
     if not course:
         print(f"Course doesnt exist in watchlist, scraping for course")
         # if it dont exits call up the scraper to create that course object
         # repeat this like multiple times becasue sometimes it fails for somereason
         for i in range(5):
-            course = await tt.addCourse(crn)
+            course = await tt.add_course(crn)
             # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
             if course is None or not course.crn:
                 if i <= 3:
@@ -186,7 +188,7 @@ async def track(ctx, crn):
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
     print(course)
-    user.addCourse(course)
+    user.add_course(course)
     await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")
 
 """
@@ -208,22 +210,22 @@ async def tracku(ctx, crn, userid):
     id = userid
     print(f"crn {crn} validated, searching for user {id}")
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     if user is None or not user:
         # if it doesnt then create a new user to fit and then get that user
-        tt.newUser(username=bot.get_user(id), id=id)
-        user = tt.containsUser(id)
+        tt.new_user(username=bot.get_user(id), id=id)
+        user = tt.contains_user(id)
         print(f"User doesnt exist, creating new user {id}")
 
     # check if the course exists 
     print(f"Searching for course in watchlist")
-    course = tt.containsCourse(crn)
+    course = tt.contains_course(crn)
     if not course:
         print(f"Course doesnt exist in watchlist, scraping for course")
         # if it dont exits call up the scraper to create that course object
         # repeat this like multiple times becasue sometimes it fails for somereason
         for i in range(5):
-            course = await tt.addCourse(crn)
+            course = await tt.add_course(crn)
             # IF that doesnt work, then the course dont exist gang 🥀🥀🥀
             if not course.crn:
                 if i <= 3:
@@ -236,7 +238,7 @@ async def tracku(ctx, crn, userid):
     # now that we have the course, add the course to the user
     print(f"Course found, adding user to course")
     print(course)
-    user.addCourse(course)
+    user.add_course(course)
     await ctx.send(f"Now tracking {course.course}, {course.title} (crn: {course.crn}) for <@{id}>")   
 
 """
@@ -251,13 +253,13 @@ async def remove(ctx, crn):
         return
     
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     if not user:
         # if it doesnt then tell them that
         await ctx.send("you arnt tracking any coruses")
         return
     
-    course = user.removeCourse(crn)
+    course = user.remove_course(crn)
     if not course:
         await ctx.send("you wernt tracking that course in the first place")
         return
@@ -281,13 +283,13 @@ async def remove(ctx, crn, userid):
         return
     
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     if not user:
         # if it doesnt then tell them that
         await ctx.send(f"user {id} isnt tracking any coruses")
         return
     
-    course = user.removeCourse(crn)
+    course = user.remove_course(crn)
     if not course:
         await ctx.send(f"user {id} wasnt tracking that course in the first place")
         return
@@ -302,7 +304,7 @@ list all the classes a person is tracking
 async def list(ctx):
     id = ctx.author.id
     # check if the user exists in the manager
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     if not user:
         # if it doesnt then tell them that
         await ctx.send("you arnt tracking any coruses")
@@ -319,7 +321,7 @@ similar to the list function, but helps track other users
 @bot.command(name='listu', help='List all the classes a user is tracking (please listuser <userid>)')
 async def listuser(ctx, userid):
     # check if the user exists in the manager
-    user = tt.containsUser(userid)
+    user = tt.contains_user(userid)
     if not user:
         # if it doesnt then tell them that
         await ctx.send(f"user {userid} arnt tracking any coruses")
@@ -336,7 +338,7 @@ user messages to change how they get notified (channels, dms, both)
 @bot.command(name='toggle', help='toggles the dm/channel function (please toggle <dm/channel> <on/off>)')
 async def toggle(ctx, arg, mode=None):
     id = ctx.author.id
-    user = tt.containsUser(id)
+    user = tt.contains_user(id)
     # validate the args and shit
     if not user:
         await ctx.send("you arnt tracking any courses")
@@ -412,7 +414,7 @@ async def updateCourses():
         channel = bot.get_channel(MAIN_CHANNEL_ID)
         # TODO add a thing to catch a timeout error
         try:
-            notifyList = await tt.refreshData()
+            notifyList = await tt.refresh_data()
         except InvalidCookies as e:
             print("invalid cookies error")
             await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
@@ -420,7 +422,7 @@ async def updateCourses():
             PAUSED = True
             return
 
-        end_refreshdata = datetime.now() - start
+        endRefreshData = datetime.now() - start
 
         print(notifyList)
         if notifyList:
@@ -443,7 +445,7 @@ async def updateCourses():
         LAST_LOOP_TIME = end
         
         if len(tt.watchlist) != 0:
-            print(f"refresh process took around {end_refreshdata.total_seconds()/len(tt.watchlist)} seconds per course")
+            print(f"refresh process took around {endRefreshData.total_seconds()/len(tt.watchlist)} seconds per course")
         print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
     except Exception as e:
         print("update courses crashes, fix later", e)
@@ -497,7 +499,7 @@ async def dump(ctx):
         return
     
     print("data dump requested")
-    data = tt.dumpData()
+    data = tt.dump()
     payload = json.dumps(data, indent=2)
     
     # Inline if small enough

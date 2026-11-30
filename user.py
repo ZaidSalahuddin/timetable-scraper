@@ -14,7 +14,7 @@ class User:
             return self.id == target.id
         return False
     
-    def addCourse(self, target, threshold):
+    def add_course(self, target, threshold):
         if target not in self.watchlist:
             # add it to the list
             listItem = (target, threshold) # create the tuple to add to the list
@@ -23,7 +23,7 @@ class User:
     """
     remove course using the target crn
     """
-    def removeCourse(self, crn):
+    def remove_course(self, crn):
         for course in self.watchlist:
             if course.crn == crn:
                 self.watchlist.remove(course)

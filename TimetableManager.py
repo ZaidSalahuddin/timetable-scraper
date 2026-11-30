@@ -24,11 +24,11 @@ class TimetableManager:
     Returns:
         list of people to notify, as well as the class that they are being notified for
     """
-    async def refreshData(self):
+    async def refresh_data(self):
         # check if there is even anything to watch
         if len(self.watchlist) <= 0:
             return
-        self.cleanUpData() # clean up information before running scraper
+        self.clean_data() # clean up information before running scraper
         try:
             await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
             print("scraper run sucess")
@@ -49,13 +49,13 @@ class TimetableManager:
                         notifyList.append(dataTuple)
                 course.spotOpened = False # CHAT GPT BUG FIX; COULD BREAK
         # save the data rq then like idk
-        self.saveData()
+        self.save_data()
         return notifyList
     
     """
     function that cleans up any unused course and user objects, to streamline the scraping process
     """
-    def cleanUpData(self):
+    def clean_data(self):
         print("starting clean up process")
         '''
         print("raw user data __________________________")
@@ -102,7 +102,7 @@ class TimetableManager:
                 print("removing course")
                 self.removeCourse(course)
                 print("readding course")
-                self.addCourse(tempCRN)
+                self.add_course(tempCRN)
 
 
         self.watchlist = cleanCourses
@@ -117,7 +117,7 @@ class TimetableManager:
     Returns:
         the user, if found, None if no user exists
     """
-    def containsUser(self, id):
+    def contains_user(self, id):
         for user in self.users:
             if user.id == int(id):
                 return user
@@ -126,7 +126,7 @@ class TimetableManager:
     """
     Adds a new user to the list using the username and id
     """
-    def newUser(self, username, id):
+    def new_user(self, username, id):
         newUser = User(username=username, id=id)
         self.users.append(newUser)
     
@@ -136,7 +136,7 @@ class TimetableManager:
     Returns:
         the course, if found, None if no course exists
     """
-    def containsCourse(self, crn):
+    def contains_course(self, crn):
         for course in self.watchlist:
             if course.crn == crn:
                 return course
@@ -148,7 +148,7 @@ class TimetableManager:
     Returns:
         the course object it just created, if it did. None if it didnt
     """
-    async def addCourse(self, crn):
+    async def add_course(self, crn):
         print(f"searching for course crn {crn} to add")
         course = await self.scraper.findCourse(crn) # TODO add error exception handling hree
         if course:
@@ -172,7 +172,7 @@ class TimetableManager:
     """
     creates a file to save users previous data, in case the bot shuts down
     """
-    def saveData(self):
+    def save_data(self):
         print("\n saving timetable data...")
         # save the users data
         userData = [user.toDict() for user in self.users]
@@ -187,7 +187,7 @@ class TimetableManager:
     """
     reads the previously saved data, and creates users/timetables based on that
     """
-    def readData(self):
+    def read_data(self):
         # check if the file exists
         try:
             with open("timetableData.json", "r") as f:
@@ -219,7 +219,7 @@ class TimetableManager:
     """
     returns a data dump, basically just return how the json would look like
     """
-    def dumpData(self):
+    def dump(self):
         print("\n retriving timetable data for dump...")
         # save the users data
         userData = [user.toDict() for user in self.users]
