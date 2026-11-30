@@ -8,3 +8,4 @@ vt_login_state.json
 *.pub
 *.key
 key.txt
+serversetup.txt
