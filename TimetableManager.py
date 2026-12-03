@@ -9,11 +9,11 @@ DEBUG_PATH = "./debug"
 
 class TimetableManager:
     s = Scraper()
-    TERM_YEAR = "202701" #TODO HARDCODED TERM YEAR FIX # s._default_term_year() # change this as needed
+    TERM_YEAR =  s._default_term_year() # change this as needed
     TERM_YEAR_NAME = "Spring 2027" # change this as needed too # TODO make this automatic
     
     def __init__(self):
-        self.scraper = Scraper()
+        self.scraper = Scraper(default_term_year=self.TERM_YEAR)
         self.users = [] # list of current users
         self.watchlist = [] # list of courses being watched
     
@@ -34,7 +34,7 @@ class TimetableManager:
             return
         self.clean_data() # clean up information before running scraper
         try:
-            await self.scraper.runScraper(self.watchlist, TimetableManager.TERM_YEAR) # run the scraper
+            await self.scraper.run_scraper(self.watchlist) # run the scraper
             print("scraper run sucess")
         except InvalidCookies as e:
             print("issue running scraper, no data collected")
@@ -154,7 +154,7 @@ class TimetableManager:
     """
     async def add_course(self, crn):
         print(f"searching for course crn {crn} to add")
-        course = await self.scraper.findCourse(crn) # TODO add error exception handling hree
+        course = await self.scraper.find_course(crn) # TODO add error exception handling hree
         if course:
             print(f"course crn {crn} found, adding to list with data")
             print(course.toDict())

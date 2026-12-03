@@ -29,15 +29,15 @@ class Scraper:
     """
     Finds and creates a course with the given crn number, assumed to be valid
     """
-    async def findCourse(self, crn):
+    async def find_course(self, crn):
         async with self.lock:
             try:
-                await self.loginToBrowser()
+                await self.login_to_browser()
             except InvalidCookies as e:
                 raise
             
             # finds the course details
-            data = await self.submitClassForm(crn, self.termYear) # TODO MAKE THE TERM YEAR AN ENV VARIABLE
+            data = await self.submit_class_form(crn) # TODO MAKE THE TERM YEAR AN ENV VARIABLE
             # get the class info from said page, then idk
             
             # if no class was found then damn
@@ -65,11 +65,11 @@ class Scraper:
     """
     Runs the scraper on the given list of Courses, as well as updating the seats left in those courses
     """
-    async def runScraper(self, courseList):
+    async def run_scraper(self, courseList):
         async with self.lock:
             
             try:
-                await self.loginToBrowser()
+                await self.login_to_browser()
             except InvalidCookies as e:
                 raise
                 
@@ -77,7 +77,7 @@ class Scraper:
             # i dont know why this keeps happening
             didMisreadHappen = 0
             for course in courseList:
-                data = await self.submitClassForm(course.crn, self.termYear)
+                data = await self.submit_class_form(course.crn)
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
                 didMisreadHappen += course.updateSeats(int(data[6]))
@@ -97,7 +97,7 @@ class Scraper:
     """
     Function that logs into the browser
     """
-    async def loginToBrowser(self):
+    async def login_to_browser(self):
         # check if the browser is alreaddy logged into/ needs logging in
         print("login check started")
         if self.isLoggedIn == True:
@@ -121,10 +121,10 @@ class Scraper:
         #await self.page.goto("https://banweb.banner.vt.edu/ssb/prod/HZSKVTSC.P_ProcRequest")
         counter = 0
         while(counter < 2):
-            await self.setUpBrowser(counter)
+            await self.set_up_browser(counter)
             print("preparing to go to the timetable page...")
             try:
-                await self.resolveLogin() # make sure we are on the timetable
+                await self.resolve_login() # make sure we are on the timetable
                 self.isLoggedIn = True
                 break # we are done
             except InvalidCookies as e:
@@ -142,7 +142,7 @@ class Scraper:
     login state: 0 for normal local file path, 1 for backup onedrive path, 2 for pass
     p: just the playwright object, it kinda needs this i think i forgot 
     """
-    async def setUpBrowser(self, loginState):
+    async def set_up_browser(self, loginState):
         print("setting up browser")
         if (loginState >= 2):
             print("tried both main and backup, both invalid need refresh")
@@ -173,21 +173,21 @@ class Scraper:
     """
     Helper function to resolve the instances where hokie spa tells you to return to login page
     """
-    async def resolveLogin(self):
+    async def resolve_login(self):
         tryCounter = 0
         # NEED AN EXTRA CHECK HERE TO ENSURE THAT IT IS ON THE TIMETABLE PAGE
-        while not await self.headerContains("Virginia Tech Timetable of Classes"):
-            if await self.headerContains("User Logout"): # checks if it is on the logout screen
+        while not await self.header_contains("Virginia Tech Timetable of Classes"):
+            if await self.header_contains("User Logout"): # checks if it is on the logout screen
                 # wait for anchor to exist, then hit it
                 await self.page.wait_for_selector('text=Return to Login', timeout=90000) 
                 await self.page.click('text=Return to Login')
                 await self.page.wait_for_load_state("load")
                 # check if we are on the hokie spa main page
-            elif await self.headerContains("Virginia Tech Information System"):
+            elif await self.header_contains("Virginia Tech Information System"):
                 # wait for anchor to exist, then hit the timetable button
                 await self.page.wait_for_selector('text=Timetable of Classes', timeout=90000)
                 await self.page.click('text=Timetable of Classes')
-            elif await self.headerContains("Login to Virginia Tech"):
+            elif await self.header_contains("Login to Virginia Tech"):
                 # wait for anchor to exist, then hit the timetable button
                 print("Cookie invalid; need to log back in")
                 # call outo login here
@@ -223,7 +223,7 @@ class Scraper:
     """
     small helper function to check the headers for text
     """
-    async def headerContains(self, target):
+    async def header_contains(self, target):
         tryCounter = 0
         try:
             for tag in ["h1", "h2"]:
@@ -233,7 +233,7 @@ class Scraper:
                     if text and target.lower() in text.lower():
                         return True
         except Exception as e:        
-            print(f"headerContains skipped due to Exception")    
+            print(f"header_contains skipped due to Exception")    
             tryCounter += 1
             if tryCounter > 250:
                 await self.restart_browser()
@@ -249,7 +249,7 @@ class Scraper:
 
     Returns:
     """
-    async def submitClassForm(self, crn):
+    async def submit_class_form(self, crn):
         # fill in the options
         # Validate term year data, then input the term year data
         # if termYear == None:
@@ -269,7 +269,7 @@ class Scraper:
         await self.page.click('input[name="BTN_PRESSED"][value="FIND class sections"]') # submit the form
         
         html = await self.page.content()
-        data = await self.extractClassInfo()
+        data = await self.extract_class_info()
         return data
 
     """
@@ -278,7 +278,7 @@ class Scraper:
     Returns:
         Class values as a tuple
     """
-    async def extractClassInfo(self):
+    async def extract_class_info(self):
         html = await self.page.content()        
         soup = BeautifulSoup(html, 'html.parser')
         
@@ -334,7 +334,7 @@ class Scraper:
     """
     async def restart_browser(self):
         await self.quit_browser()
-        await self.loginToBrowser()
+        await self.login_to_browser()
     
      
     """
