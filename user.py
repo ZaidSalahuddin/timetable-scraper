@@ -14,7 +14,9 @@ class User:
             return self.id == target.id
         return False
     
-    def add_course(self, target, threshold):
+    def add_course(self, target, threshold=1): # what the fuck is a theshhold??
+        # i am guessing it is minimum number of seats open to notify user, so set it to 1
+        # honestly could be removed probably later i am lazy right now
         if target not in self.watchlist:
             # add it to the list
             listItem = (target, threshold) # create the tuple to add to the list
