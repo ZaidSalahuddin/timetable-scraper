@@ -2,6 +2,10 @@ from scraper import Scraper, InvalidCookies
 from user import User
 from course import Course
 import json
+import os
+from datetime import datetime
+
+DEBUG_PATH = "./debug"
 
 class TimetableManager:
     s = Scraper()
@@ -229,3 +233,27 @@ class TimetableManager:
                 "courses" : courseData}
         
         return data
+    
+    async def save_html(self, filename="debug"):
+        os.makedirs(DEBUG_PATH, exist_ok=True)
+
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.html")
+
+        html = await self.scraper.page.content()
+
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+
+        print(f"HTML saved to {path}")
+
+
+    async def save_screenshot(self, filename="debug"):
+        os.makedirs(DEBUG_PATH, exist_ok=True)
+
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.png")
+
+        await self.scraper.page.screenshot(path=path, full_page=True)
+
+        print(f"Screenshot saved to {path}")

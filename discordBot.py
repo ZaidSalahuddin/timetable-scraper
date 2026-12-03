@@ -1,6 +1,7 @@
 # TODO implement helpmore
 # TODO implement pasting in the login key
 # TODO try to make the key refresh automatic, or as laptopless as possible
+# TODO implement html saving when error happens, make the bot send that as an image or something
 import os
 
 from scraper import InvalidCookies
@@ -182,6 +183,7 @@ async def track(ctx, crn):
                     print(f"failed to find course on attempt {i}, trying again")
                     continue
                 await ctx.send(f"failed to find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either there is an issue with the timetable, or it doesnt exist. if {crn} is valid, try running the command again a couple times")
+                await tt.save_screenshot(f"crn_{crn}") # save debug screenshot
                 return 
             else:
                 break

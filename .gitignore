@@ -9,3 +9,4 @@ vt_login_state.json
 *.key
 key.txt
 serversetup.txt
+debug/
