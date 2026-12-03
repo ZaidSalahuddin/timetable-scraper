@@ -342,12 +342,15 @@ class Scraper:
     (shamlessly stolen from https://github.com/kevincianfarini/pyvt)
     """
     def _default_term_year(self):
-        # return "202701" # TODO quick fix but it ensures we get the proper term year
-        term_months = [1, 6, 7, 9]  # Spring, Summer I, Summer II, Fall
+        term_months = [1, 6, 7, 9]
         current_year = datetime.today().year
-        current_month = datetime.today().month
-        term_month = max(key for key in term_months if key <= current_month)
-        return '%d%s' % (current_year, str(term_month).zfill(2))
+        current_month = datetime.today().month  
+
+        for month in term_months:
+            if month > current_month:
+                return f"{current_year}{month:02d}"
+
+        return f"{current_year + 1}01"
     
     
     
