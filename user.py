@@ -5,7 +5,7 @@ from course import Course
 class User:
     username: str
     id: int
-    watchlist: [] = field(default_factory=list) # should be a list of tuples, with Course Objects then trhesholds
+    watchlist: list[Course] = field(default_factory=list) # should be a list of tuples, with Course Objects then trhesholds
     notifChannel: bool = True
     notifDM: bool = False
     
@@ -14,13 +14,9 @@ class User:
             return self.id == target.id
         return False
     
-    def add_course(self, target, threshold=1): # what the fuck is a theshhold??
-        # i am guessing it is minimum number of seats open to notify user, so set it to 1
-        # honestly could be removed probably later i am lazy right now
+    def add_course(self, target):
         if target not in self.watchlist:
-            # add it to the list
-            listItem = (target, threshold) # create the tuple to add to the list
-            self.watchlist.append(listItem)
+            self.watchlist.append(target)
     
     """
     remove course using the target crn
