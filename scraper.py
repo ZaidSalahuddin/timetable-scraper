@@ -10,7 +10,7 @@ class Scraper:
     # im finding that running it in not headless mode works better?? i am also confused
     # it basically avoids the issue where it updates from 0 to 150 seats
     # unless there is a proper fix, wehn acrually running, going in not headless is prolly the move
-    def __init__(self, headless=True, slow_mo=50):
+    def __init__(self, default_term_year = "202701", headless=True, slow_mo=50):
         self.page = None
         self.browser = None
         self.context = None
@@ -20,6 +20,7 @@ class Scraper:
         self.isLoggedIn = False # flag for if the browser has been logged into or not
         self.lock = asyncio.Lock()
         self.dataFetchFailCount = 0 # how many times the program failed to get data, ie unreasonable
+        self.termYear = default_term_year
     
     # TIMETABLE NAVIGATION FUNCTIONS
     
@@ -36,7 +37,7 @@ class Scraper:
                 raise
             
             # finds the course details
-            data = await self.submitClassForm(crn, "202609") # TODO MAKE THE TERM YEAR AN ENV VARIABLE
+            data = await self.submitClassForm(crn, self.termYear) # TODO MAKE THE TERM YEAR AN ENV VARIABLE
             # get the class info from said page, then idk
             
             # if no class was found then damn
@@ -64,7 +65,7 @@ class Scraper:
     """
     Runs the scraper on the given list of Courses, as well as updating the seats left in those courses
     """
-    async def runScraper(self, courseList, termyear="202701"):
+    async def runScraper(self, courseList):
         async with self.lock:
             
             try:
@@ -76,7 +77,7 @@ class Scraper:
             # i dont know why this keeps happening
             didMisreadHappen = 0
             for course in courseList:
-                data = await self.submitClassForm(course.crn, termyear)
+                data = await self.submitClassForm(course.crn, self.termYear)
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
                 didMisreadHappen += course.updateSeats(int(data[6]))
@@ -248,13 +249,13 @@ class Scraper:
 
     Returns:
     """
-    async def submitClassForm(self, crn, termYear=None):
+    async def submitClassForm(self, crn):
         # fill in the options
         # Validate term year data, then input the term year data
-        if termYear == None:
-            termYear = self._default_term_year()
+        # if termYear == None:
+        #     termYear = self._default_term_year()
         
-        await self.page.select_option('select[name="TERMYEAR"]', termYear) # termyear
+        await self.page.select_option('select[name="TERMYEAR"]', self.termYear) # termyear
         
         # validate the crn, then input the crn data
         if len(crn) != 5: # not sure if i need to validate since i control the data but ehh
