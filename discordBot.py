@@ -47,10 +47,12 @@ async def on_ready():
 async def help_command(ctx):
     await ctx.send(
         "**Available Commands**\n"
-        "please track <CRN> - Track a course\n"
-        "please remove <CRN> - Stop tracking\n"
+        "```\n"
+        "please track <CRN> - Track a course"
+        "\nplease remove <CRN> - Stop tracking\n"
         "please list - Show tracked courses\n"
-        "please helpmore - show a more verbose help menu"
+        "please helpmore - show a more verbose help menu\n"
+        "```"
     )
 
 """
