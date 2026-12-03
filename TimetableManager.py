@@ -9,7 +9,7 @@ DEBUG_PATH = "./debug"
 
 class TimetableManager:
     s = Scraper()
-    TERM_YEAR = s._default_term_year() # change this as needed
+    TERM_YEAR = "202701" #TODO HARDCODED TERM YEAR FIX # s._default_term_year() # change this as needed
     TERM_YEAR_NAME = "Spring 2027" # change this as needed too # TODO make this automatic
     
     def __init__(self):
