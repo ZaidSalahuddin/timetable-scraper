@@ -184,6 +184,7 @@ async def track(ctx, crn):
                     continue
                 await ctx.send(f"failed to find crn {crn} for the {TimetableManager.TERM_YEAR_NAME} term; either there is an issue with the timetable, or it doesnt exist. if {crn} is valid, try running the command again a couple times")
                 await tt.save_screenshot(f"crn_{crn}") # save debug screenshot
+                await tt.save_html(f"crn_{crn}") # debug html
                 return 
             else:
                 break
