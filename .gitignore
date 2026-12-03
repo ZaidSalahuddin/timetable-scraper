@@ -10,3 +10,4 @@ vt_login_state.json
 key.txt
 serversetup.txt
 debug/
+venv/
