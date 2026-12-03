@@ -64,7 +64,7 @@ class Scraper:
     """
     Runs the scraper on the given list of Courses, as well as updating the seats left in those courses
     """
-    async def runScraper(self, courseList, termyear="202609"):
+    async def runScraper(self, courseList, termyear="202701"):
         async with self.lock:
             
             try:
@@ -189,6 +189,7 @@ class Scraper:
             elif await self.headerContains("Login to Virginia Tech"):
                 # wait for anchor to exist, then hit the timetable button
                 print("Cookie invalid; need to log back in")
+                # call outo login here
                 raise InvalidCookies("Cookies Invalid, please refresh the login state")
             else:
                 if (tryCounter%10==0):
@@ -200,6 +201,24 @@ class Scraper:
                     await self.page.wait_for_load_state("load")
         # end of check
         
+    """
+    Function to log into the hokie spa page, given the user is logged out
+    assumes that the page is on the login page
+    """
+    async def auto_login(self):
+        username = os.getenv("USERNAME")
+        password = os.getenv("PASSWORD")
+        await self.page.fill('input[name="j_username"]', username)
+        await self.page.fill('input[name="j_password"]', password)
+        
+        await self.page.click('button[name="_eventId_proceed"]')
+        
+        # now wait for the 2fa
+        
+        # could be multiple cases, either its just a button or it gives a code
+        # make bot read both of those
+        
+    
     """
     small helper function to check the headers for text
     """
@@ -322,12 +341,13 @@ class Scraper:
     (shamlessly stolen from https://github.com/kevincianfarini/pyvt)
     """
     def _default_term_year(self):
-        return "202609" # TODO quick fix but it ensures we get the proper term year
-        # term_months = [1, 6, 7, 9]  # Spring, Summer I, Summer II, Fall
-        # current_year = datetime.today().year
-        # current_month = datetime.today().month
-        # term_month = max(key for key in term_months if key <= current_month)
-        # return '%d%s' % (current_year, str(term_month).zfill(2))
+        # return "202701" # TODO quick fix but it ensures we get the proper term year
+        term_months = [1, 6, 7, 9]  # Spring, Summer I, Summer II, Fall
+        current_year = datetime.today().year
+        current_month = datetime.today().month
+        term_month = max(key for key in term_months if key <= current_month)
+        return '%d%s' % (current_year, str(term_month).zfill(2))
+    
     
     
 
