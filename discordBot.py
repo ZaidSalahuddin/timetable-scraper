@@ -420,13 +420,13 @@ async def relogin(ctx):
     
     # resume operation
     if passed: 
-        message_admin("Auto-relogin passed, resuming operation")
+        await message_admin("Auto-relogin passed, resuming operation")
         print("loop restart requestied")
         tt.scraper.quit_browser()
         await restart_update_loop(ctx=ctx)
         await ctx.send("refresh loop restarted")
     else:
-        message_admin("Auto-relogin failed, please fix errors")
+        await message_admin("Auto-relogin failed, please fix errors")
     
 async def message_admin(self, message):
     user = await bot.fetch_user(ADMIN_USER_ID)

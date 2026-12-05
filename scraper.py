@@ -341,6 +341,7 @@ class Scraper:
     takes in channel to notify
     """
     async def relogin(self, message_admin):
+        await self.set_up_browser(0)
         await self.page.goto("https://hokiespa.vt.edu")  # or the URL where login is triggered
         
         username = os.getenv("VT_USERNAME")
@@ -394,14 +395,14 @@ class Scraper:
 
                 elif state == "DUO_PUSH":
                     # Notify admin to manually approve
-                    message_admin("Duo push sent, check duo app")
+                    await message_admin("Duo push sent, check duo app")
                     
                 elif state == "DUO_CODE":
                     # Prompt admin to complete verification
                     code = await self.page.locator("span.code-text").inner_text(timeout=5000)
                     # send a message to user about the code
-                    message_admin("Duo code is")
-                    message_admin(f"{code}")
+                    await message_admin("Duo code is")
+                    await message_admin(f"{code}")
 
                 elif state == "SELECT_OPTION":
                     # Handle authentication method selection
