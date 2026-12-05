@@ -336,7 +336,126 @@ class Scraper:
         await self.quit_browser()
         await self.login_to_browser()
     
-     
+    """
+    function that relogs into the browser when called
+    takes in channel to notify
+    """
+    async def relogin(self, message_admin):
+        await self.page.goto("https://hokiespa.vt.edu")  # or the URL where login is triggered
+        
+        username = os.getenv("VT_USERNAME")
+        password = os.getenv("VT_PASSWORD")
+        print(f"username is {username}")
+        print("Password loaded:", password is not None)
+        
+        await self.page.fill('input[name="j_username"]', username)
+        await self.page.fill('input[name="j_password"]', password)
+        
+        await self.page.click('button[name="_eventId_proceed"]')
+        
+        # code = await page.inner_text('span.code-text')
+        
+        # print(f"code is: {code}")
+        
+        passed = await self.resolve_duo(message_admin)
+        
+        if passed:
+            await self.page.click('text=Timetable of Classes')
+            
+            await self.context.storage_state(path="vt_login_state.json")
+            print("Login session saved.")
+            return True
+        else:
+            return False
+    
+    """
+    Helper function to resolve the instances where duo takes you through a bunch of options
+    """
+    async def resolve_duo(self, message_admin): # the temporarry discord object later on
+        previous_state = None
+        timeout = 180
+        start = asyncio.get_running_loop().time()
+
+        while True:
+            if asyncio.get_running_loop().time() - start > timeout:
+                raise TimeoutError("Duo authentication timed out")
+
+            # Identify current state
+            state = await self.get_duo_state()
+            missCounter = 0
+            
+            # Only perform an action when the state changes
+            if state != previous_state:
+                print(f"Duo state: {state}")
+
+                if state == "SECURITY_CHECK":
+                    # fine to wait
+                    pass
+
+                elif state == "DUO_PUSH":
+                    # Notify admin to manually approve
+                    message_admin("Duo push sent, check duo app")
+                    
+                elif state == "DUO_CODE":
+                    # Prompt admin to complete verification
+                    code = await self.page.locator("span.code-text").inner_text(timeout=5000)
+                    # send a message to user about the code
+                    message_admin("Duo code is")
+                    message_admin(f"{code}")
+
+                elif state == "SELECT_OPTION":
+                    # Handle authentication method selection
+                    await self.page.click('button:has-text("Duo")', timeout=5000)
+
+                elif state == "DEVICE_CONFIRMATION":
+                    # Request device trust confirmation
+                    await self.page.click('button:has-text("Yes, this is my device")')
+
+                elif state == "SUCCESS":
+                    # wait, were alsmot there
+                    pass
+
+                elif state == "HOKIE_SPA":
+                    # we good
+                    return True
+
+                elif state == "UNKNOWN":
+                    print("Unrecognized Duo page")
+                    # check if another option can be selected, 
+                    # if yes, choose duo if not then we might be boned
+                    button = self.page.locator('button:has-text("Other options")')
+                    if await button.is_visible():
+                        await button.click(timeout=5000)
+                    else:
+                        missCounter += 1
+                        if missCounter > 100:
+                            return False
+                    # if no option to click, try a few more times and return fail, get the page to the previous page
+
+                previous_state = state
+
+            await asyncio.sleep(0.5)
+
+    """
+    Helper function that takes in a page and checks which duo state it is in
+    """
+    async def get_duo_state(self):
+        states = {
+            "SECURITY_CHECK": "Checking the security of your device",
+            "DUO_PUSH": "Check for a Duo Push",
+            "DUO_CODE": "Enter code in Duo Mobile",
+            "SELECT_OPTION": "Select an option to log in",
+            "DEVICE_CONFIRMATION": "Is this your device?",
+            "SUCCESS": "Success!",
+            "HOKIE_SPA": "Virginia Tech Information System"
+        }
+
+        for state, heading in states.items():
+            if await self.page.locator(f'h1:has-text("{heading}")').is_visible():
+                return state
+
+        return "UNKNOWN"
+        
     """
     Function for default term year
     (shamlessly stolen from https://github.com/kevincianfarini/pyvt)

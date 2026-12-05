@@ -405,6 +405,33 @@ async def refresh(ctx, refreshRate):
     await ctx.send(f"Refresh rate set to {refreshRate} seconds!")
     print(f"refresh rate updated to {refreshRate}")
 
+@bot.command(name='relogin', help='toggles the dm/channel function (please toggle <dm/channel> <on/off>)')
+async def relogin(ctx):
+    if ctx.author.id != ADMIN_USER_ID:
+        return
+    # check if we even need to relogin, ie if bot is paused
+    if not PAUSED:
+        return
+    # call auto login function from timetable
+    passed = await tt.scraper.relogin(message_admin)
+    # tt.auto_login()
+    # recieve code from timetable
+    # send verification message to admin user
+    
+    # resume operation
+    if passed: 
+        message_admin("Auto-relogin passed, resuming operation")
+        print("loop restart requestied")
+        tt.scraper.quit_browser()
+        await restart_update_loop(ctx=ctx)
+        await ctx.send("refresh loop restarted")
+    else:
+        message_admin("Auto-relogin failed, please fix errors")
+    
+async def message_admin(self, message):
+    user = await bot.fetch_user(ADMIN_USER_ID)
+    await user.send(f"{message}")
+    
 @tasks.loop(seconds=REFRESH_RATE)
 async def updateCourses():
     global PAUSED
