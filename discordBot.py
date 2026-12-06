@@ -407,6 +407,7 @@ async def refresh(ctx, refreshRate):
 
 @bot.command(name='relogin', help='toggles the dm/channel function (please toggle <dm/channel> <on/off>)')
 async def relogin(ctx):
+    await ctx.send("Refresh rate too fast! please try a higher number")
     if ctx.author.id != ADMIN_USER_ID:
         return
     # check if we even need to relogin, ie if bot is paused
@@ -424,7 +425,6 @@ async def relogin(ctx):
         print("loop restart requestied")
         tt.scraper.quit_browser()
         await restart_update_loop(ctx=ctx)
-        await ctx.send("refresh loop restarted")
     else:
         await message_admin("Auto-relogin failed, please fix errors")
     
