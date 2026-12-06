@@ -6,6 +6,8 @@ from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 from course import Course
 
+DEBUG_PATH = "./debug"
+
 class Scraper:
     # im finding that running it in not headless mode works better?? i am also confused
     # it basically avoids the issue where it updates from 0 to 150 seats
@@ -81,6 +83,8 @@ class Scraper:
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
                 didMisreadHappen += course.updateSeats(int(data[6]))
+                if course.updateSeats(int(data[6])) > 0:
+                    self.save_html()
                 # get the class info from said page, then idk
             print(f"numer of unreasonables: {didMisreadHappen}")
             # if the data did get misread, check and increment it
@@ -471,6 +475,21 @@ class Scraper:
                 return f"{current_year}{month:02d}"
 
         return f"{current_year + 1}01"
+    
+    async def save_html(self, filename="debug"):
+            os.makedirs(DEBUG_PATH, exist_ok=True)
+    
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.html")
+    
+            html = await self.page.content()
+    
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(html)
+    
+            print(f"HTML saved to {path}")
+    
+    
     
     
     

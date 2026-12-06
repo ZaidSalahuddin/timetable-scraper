@@ -5,7 +5,6 @@ import json
 import os
 from datetime import datetime
 
-DEBUG_PATH = "./debug"
 
 class TimetableManager:
     s = Scraper()
@@ -235,17 +234,7 @@ class TimetableManager:
         return data
     
     async def save_html(self, filename="debug"):
-        os.makedirs(DEBUG_PATH, exist_ok=True)
-
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.html")
-
-        html = await self.scraper.page.content()
-
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(html)
-
-        print(f"HTML saved to {path}")
+        self.scraper.save_html(filename)
 
 
     async def save_screenshot(self, filename="debug"):
