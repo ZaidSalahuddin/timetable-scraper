@@ -234,15 +234,8 @@ class TimetableManager:
         return data
     
     async def save_html(self, filename="debug"):
-        self.scraper.save_html(filename)
+        await self.scraper.save_html(filename)
 
 
     async def save_screenshot(self, filename="debug"):
-        os.makedirs(DEBUG_PATH, exist_ok=True)
-
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.png")
-
-        await self.scraper.page.screenshot(path=path, full_page=True)
-
-        print(f"Screenshot saved to {path}")
+        await self.scraper.save_screenshot(filename)

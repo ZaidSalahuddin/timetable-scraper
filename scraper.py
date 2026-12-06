@@ -82,18 +82,28 @@ class Scraper:
                 data = await self.submit_class_form(course.crn)
                 if data == None or data[0] == None: # this might not be needed but in the off chance like something doesnt work out
                     continue
-                didMisreadHappen += course.updateSeats(int(data[6]))
-                if course.updateSeats(int(data[6])) > 0:
-                    self.save_html()
-                    print("unreasonable, saving page for debug...")
+                oldSeats = course.seatsLeft
+                newSeats = int(data[6])
+
+                misread = course.updateSeats(newSeats)
+                didMisreadHappen += misread
+
+                if misread > 0:
+                    print(f"Unreasonable: {course.crn}, {oldSeats} -> {newSeats}")
+                    await self.save_html(f"unreasonable_{course.crn}")
+                
                 # get the class info from said page, then idk
             print(f"numer of unreasonables: {didMisreadHappen}")
             # if the data did get misread, check and increment it
-            if (didMisreadHappen > 0):
+            if didMisreadHappen > 0:
                 self.dataFetchFailCount += 1
-            if (self.dataFetchFailCount >= 3):
-                print("too many misreads, restarting browser")
+            else:
+                self.dataFetchFailCount = 0
+
+            if self.dataFetchFailCount >= 3:
+                print("Too many misreads, restarting browser")
                 await self.restart_browser()
+                self.dataFetchFailCount = 0
                 
             # await page.screenshot(path="test.png")
             
@@ -490,6 +500,15 @@ class Scraper:
     
             print(f"HTML saved to {path}")
     
+    async def save_screenshot(self, filename="debug"):
+            os.makedirs(DEBUG_PATH, exist_ok=True)
+    
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            path = os.path.join(DEBUG_PATH, f"{filename}_{timestamp}.png")
+    
+            await self.page.screenshot(path=path, full_page=True)
+    
+            print(f"Screenshot saved to {path}")
     
     
     
