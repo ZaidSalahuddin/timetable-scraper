@@ -88,7 +88,7 @@ class Scraper:
                 self.dataFetchFailCount += 1
             if (self.dataFetchFailCount >= 3):
                 print("too many misreads, restarting browser")
-                await self.restart_browser
+                await self.restart_browser()
                 
             # await page.screenshot(path="test.png")
             
