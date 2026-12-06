@@ -480,7 +480,8 @@ async def updateCourses():
             print(f"refresh process took around {endRefreshData.total_seconds()/len(tt.watchlist)} seconds per course")
         print(f"Refresh sequence finished at {end.strftime('%Y-%m-%d %H:%M:%S')}, took {change.total_seconds()} seconds, bot running for {totalRuntime}")
     except Exception as e:
-        print("update courses crashes, fix later", e)
+        print("update courses crashes, fix later, expetion:", e)
+        tt.save_html()
         await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
         PAUSED = True
         return
