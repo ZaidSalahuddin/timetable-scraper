@@ -407,7 +407,7 @@ async def refresh(ctx, refreshRate):
 
 @bot.command(name='relogin', help='toggles the dm/channel function (please toggle <dm/channel> <on/off>)')
 async def relogin(ctx):
-    await ctx.send("Refresh rate too fast! please try a higher number")
+    await ctx.send("Starting relogin process...")
     if ctx.author.id != ADMIN_USER_ID:
         return
     # check if we even need to relogin, ie if bot is paused
