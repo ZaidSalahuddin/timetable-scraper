@@ -428,7 +428,7 @@ async def relogin(ctx):
     else:
         await message_admin("Auto-relogin failed, please fix errors")
     
-async def message_admin(self, message):
+async def message_admin(message):
     user = await bot.fetch_user(ADMIN_USER_ID)
     await user.send(f"{message}")
     
