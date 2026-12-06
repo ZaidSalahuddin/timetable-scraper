@@ -85,6 +85,7 @@ class Scraper:
                 didMisreadHappen += course.updateSeats(int(data[6]))
                 if course.updateSeats(int(data[6])) > 0:
                     self.save_html()
+                    print("unreasonable, saving page for debug...")
                 # get the class info from said page, then idk
             print(f"numer of unreasonables: {didMisreadHappen}")
             # if the data did get misread, check and increment it
