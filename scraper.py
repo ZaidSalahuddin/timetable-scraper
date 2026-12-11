@@ -509,10 +509,6 @@ class Scraper:
             await self.page.screenshot(path=path, full_page=True)
     
             print(f"Screenshot saved to {path}")
-    
-    
-    
-    
 
 class InvalidCookies(Exception):
     def __init__(self, message):            
