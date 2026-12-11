@@ -485,7 +485,7 @@ async def updateCourses():
         except InvalidCookies as e:
             print("invalid cookies error")
             await channel.send(f"Cookies invalid, plese manually refresh the cookies.")
-            await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
+            await channel.send(f"<@{ADMIN_USER_ID}>")
             PAUSED = True
             return
 
@@ -517,7 +517,7 @@ async def updateCourses():
     except Exception as e:
         print("update courses crashes, fix later, expetion:", e)
         tt.save_html()
-        await channel.send(f"<@{ADMIN_USER_ID}> NEED A DISPENSER HERE")
+        await channel.send(f"<@{ADMIN_USER_ID}>")
         PAUSED = True
         return
 
