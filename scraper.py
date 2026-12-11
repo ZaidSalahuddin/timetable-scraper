@@ -100,10 +100,11 @@ class Scraper:
             else:
                 self.dataFetchFailCount = 0
 
-            if self.dataFetchFailCount >= 3:
+            if self.dataFetchFailCount >= 1:
                 print("Too many misreads, restarting browser")
-                await self.restart_browser()
+                # await self.restart_browser()
                 self.dataFetchFailCount = 0
+                raise InvalidCookies("Cookies Invalid, please refresh the login state")
                 
             # await page.screenshot(path="test.png")
             
