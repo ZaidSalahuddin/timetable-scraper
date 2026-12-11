@@ -423,7 +423,7 @@ async def relogin(ctx):
     if passed: 
         await message_admin("Auto-relogin passed, resuming operation")
         print("loop restart requestied")
-        tt.scraper.quit_browser()
+        await tt.scraper.quit_browser()
         await restart_update_loop(ctx=ctx)
     else:
         await message_admin("Auto-relogin failed, please fix errors")
@@ -431,7 +431,42 @@ async def relogin(ctx):
 async def message_admin(message):
     user = await bot.fetch_user(ADMIN_USER_ID)
     await user.send(f"{message}")
-    
+
+@bot.command(name="status", help="Shows the scraper status")
+async def status(ctx):
+    scraper = tt.scraper
+
+    browser_active = (
+        scraper.browser is not None
+        and scraper.browser.is_connected()
+    )
+
+    page_active = (
+        scraper.page is not None
+        and not scraper.page.is_closed()
+    )
+
+    runtime = datetime.now() - runtimeStart
+
+    await ctx.send(
+        "**Scraper Status**\n"
+        "```\n"
+        f"Status: {'PAUSED' if PAUSED else 'RUNNING'}\n"
+        f"Browser active: {browser_active}\n"
+        f"Page active: {page_active}\n"
+        f"Logged in (flag): {scraper.isLoggedIn}\n"
+        f"Scraper busy: {scraper.lock.locked()}\n"
+        f"Term: {tt.TERM_YEAR_NAME}\n"
+        f"Term code: {scraper.termYear}\n"
+        f"Refresh rate: {REFRESH_RATE} seconds\n"
+        f"Tracked courses: {len(tt.watchlist)}\n"
+        f"Tracking users: {len(tt.users)}\n"
+        f"Failed refreshes: {scraper.dataFetchFailCount}\n"
+        f"Last refresh: {LAST_LOOP_TIME or 'Not yet'}\n"
+        f"Runtime: {str(runtime).split('.')[0]}\n"
+        "```"
+    )
+
 @tasks.loop(seconds=REFRESH_RATE)
 async def updateCourses():
     global PAUSED
