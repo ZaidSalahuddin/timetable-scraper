@@ -86,4 +86,4 @@ These only work for the user set in `ADMIN_USER_ID`.
 
 </details>
 
-To prevent overloading the timetable, a refresh rate above 30 is reccomended, and usally enough for the purpose of class registration
+To prevent overloading the timetable, a refresh rate above 30 is reccomended, and usally enough for the purpose of class registration. Please set the refresh rate responisbly :))
