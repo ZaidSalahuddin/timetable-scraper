@@ -3,6 +3,7 @@
 A bot I made to watch full classes and VT and notify when seats open. 
 
 Give it a CRN and it checks the Timetable of Classes on a timer. When a class goes from zero open seats to at least one, it notifies everyone tracking it. It only sends alerts; it does not register for classes. 
+
 *uses discord since that was the easiest way to set up communication between users and the bot*
 
 ## How it works
@@ -13,7 +14,7 @@ Give it a CRN and it checks the Timetable of Classes on a timer. When a class go
 | `TimetableManager.py` | Keeps track of users and classes, and saves them to disk |
 | `scraper.py` | Drives a Chromium browser with Playwright and reads the timetable with Beautiful Soup |
 | `loginStateCreator.py` | Logs in once and saves the session for the bot to use |
-| `course.py`, `user.py` | Data models |
+| `course.py`, `user.py` | Data classes |
 
 ## Setup
 
