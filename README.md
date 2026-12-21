@@ -4,7 +4,7 @@ A bot I made to watch full classes and VT and notify when seats open.
 
 Give it a CRN and it checks the Timetable of Classes on a timer. When a class goes from zero open seats to at least one, it notifies everyone tracking it. It only sends alerts; it does not register for classes. 
 
-<sub>*uses discord since that was the easiest way to set up communication between users and the bot*</sub>
+<sub>*uses discord since that was the easiest way to set up communication between users and the bot :/*</sub>
 
 ## How it works
 
